@@ -49,6 +49,16 @@ function load(): MockDb {
 
 export const db: MockDb = load()
 
+/** Restores the initial data (used between tests). */
+export function resetDb() {
+  Object.assign(db, initialDb())
+  try {
+    localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // Ignore.
+  }
+}
+
 export function persist() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db))

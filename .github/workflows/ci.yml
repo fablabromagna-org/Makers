@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   check:
-    name: Format, lint, typecheck & build
+    name: Format, lint, typecheck, test & build
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -45,6 +45,9 @@ jobs:
 
       - name: Typecheck
         run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test:coverage
 
       - name: Build
         run: pnpm build

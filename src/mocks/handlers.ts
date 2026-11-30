@@ -1,4 +1,4 @@
-import { delay, http, HttpResponse } from "msw"
+import { delay as mswDelay, http, HttpResponse } from "msw"
 
 import type {
   ApiErrorBody,
@@ -16,6 +16,10 @@ import {
   persist,
   toPublicUser,
 } from "@/mocks/db"
+
+/** Simulated network latency; skipped in tests to keep them fast. */
+const delay = (ms: number) =>
+  import.meta.env.MODE === "test" ? Promise.resolve() : mswDelay(ms)
 
 const error = (status: number, code: string, message: string) =>
   HttpResponse.json<ApiErrorBody>({ error: code, message }, { status })

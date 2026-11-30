@@ -615,3 +615,6 @@ pnpm-debug.log*
 
 # Claude Code: personal settings stay local; .claude/skills and .agents/ are shared
 .claude/settings.local.json
+
+# Local env overrides (Vite)
+*.local

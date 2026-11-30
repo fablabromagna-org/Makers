@@ -1,0 +1,5 @@
+<!-- PLACEHOLDER: replace with the official FabLab Romagna logo (keep the same file name). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="FabLab Romagna">
+  <rect width="96" height="96" rx="20" fill="#0f766e"/>
+  <text x="48" y="60" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="36" font-weight="700" fill="#ffffff">FR</text>
+</svg>

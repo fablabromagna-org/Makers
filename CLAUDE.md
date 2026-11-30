@@ -1,52 +1,57 @@
 # Makers — Frontend
 
-Linee guida del progetto per il team e per gli agenti AI (Claude Code e simili).
-Repository: https://github.com/fablabromagna-org/Makers (branch principale: `master`).
+Project guidelines for the team and for AI agents (Claude Code and similar).
+Repository: https://github.com/fablabromagna-org/Makers (main branch: `master`).
+
+## Language: English only
+
+Everything committed to this repository is written in **English**: code, identifiers, comments, documentation (including this file), commit messages, branch names, PR titles and descriptions, and issue text.
+
+The only exception is user-facing copy that is explicitly localized (e.g. Italian UI strings in translation files). Conversations with AI agents may happen in any language, but what they write into the repo must be in English.
 
 ## Stack
 
-- React + [shadcn/ui](https://ui.shadcn.com) (il progetto è in fase di avvio: aggiorna questa sezione quando aggiungi `package.json`, framework e tool).
-- Package manager: **pnpm** (`pnpm install`, `pnpm dlx …`). Non usare `npm` o `yarn` per non generare lockfile diversi.
+- React + [shadcn/ui](https://ui.shadcn.com) (the project is just getting started: update this section when you add `package.json`, the framework and tooling).
+- Package manager: **pnpm** (`pnpm install`, `pnpm dlx …`). Do not use `npm` or `yarn`, to avoid mismatched lockfiles.
 
-## Commit: Conventional Commits (obbligatorio)
+## Commits: Conventional Commits (required)
 
-Ogni commit segue [Conventional Commits 1.0.0](https://www.conventionalcommits.org/it/v1.0.0/):
+Every commit follows [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
 
 ```
-<tipo>(<scope opzionale>): <descrizione>
+<type>(<optional scope>): <description>
 
-[corpo opzionale]
+[optional body]
 
-[footer opzionale]
+[optional footer(s)]
 ```
 
-**Tipi ammessi**
+**Allowed types**
 
-| Tipo | Quando usarlo |
+| Type | When to use it |
 |---|---|
-| `feat` | Nuova funzionalità per l'utente |
-| `fix` | Correzione di un bug |
-| `docs` | Solo documentazione (README, CLAUDE.md, commenti) |
-| `style` | Formattazione, nessun cambio di logica |
-| `refactor` | Modifica del codice che non aggiunge feature né corregge bug |
-| `perf` | Miglioramento delle prestazioni |
-| `test` | Aggiunta o modifica di test |
-| `build` | Build, dipendenze, package manager |
-| `ci` | Pipeline CI/CD (GitHub Actions, ecc.) |
-| `chore` | Manutenzione che non tocca il codice dell'app (config, skill, tooling) |
-| `revert` | Annulla un commit precedente |
+| `feat` | A new user-facing feature |
+| `fix` | A bug fix |
+| `docs` | Documentation only (README, CLAUDE.md, comments) |
+| `style` | Formatting, no logic change |
+| `refactor` | Code change that neither adds a feature nor fixes a bug |
+| `perf` | Performance improvement |
+| `test` | Adding or changing tests |
+| `build` | Build system, dependencies, package manager |
+| `ci` | CI/CD pipelines (GitHub Actions, etc.) |
+| `chore` | Maintenance that doesn't touch app code (config, skills, tooling) |
+| `revert` | Reverts a previous commit |
 
-**Regole**
+**Rules**
 
-- Descrizione all'imperativo, minuscola, senza punto finale, max ~72 caratteri: `feat(auth): add login form`, non `Added login form.`
-- Scope facoltativo, in minuscolo, che indica l'area toccata: `ui`, `auth`, `api`, `skills`, `deps`…
-- Un commit = una modifica logica. Se il messaggio richiede "e", valuta di dividerlo.
-- Il corpo spiega il *perché*, non il *cosa*; righe a capo a ~72 caratteri.
-- Breaking change: `!` dopo tipo/scope (`feat(api)!: …`) **e** footer `BREAKING CHANGE: <descrizione>`.
-- Riferimenti alle issue nel footer: `Closes #12`, `Refs #34`.
-- Lingua dei messaggi: inglese.
+- Description in the imperative mood, lowercase, no trailing period, max ~72 characters: `feat(auth): add login form`, not `Added login form.`
+- Scope is optional, lowercase, and names the area touched: `ui`, `auth`, `api`, `skills`, `deps`…
+- One commit = one logical change. If the message needs an "and", consider splitting it.
+- The body explains *why*, not *what*; wrap lines at ~72 characters.
+- Breaking changes: `!` after type/scope (`feat(api)!: …`) **and** a `BREAKING CHANGE: <description>` footer.
+- Issue references go in the footer: `Closes #12`, `Refs #34`.
 
-**Esempi**
+**Examples**
 
 ```
 feat(ui): add maker profile card
@@ -59,20 +64,20 @@ BREAKING CHANGE: Form components now require the `name` prop.
 
 ## Git
 
-- Non committare segreti: `.env*` (tranne `.env.example`) e `.claude/settings.local.json` sono in `.gitignore`.
-- Niente `git push --force` su `master` senza accordo esplicito del team.
-- Prima di modificare `.gitignore` verifica di non ignorare sorgenti (`*.js`, `*.css`, `*.html`, …).
+- Never commit secrets: `.env*` (except `.env.example`) and `.claude/settings.local.json` are in `.gitignore`.
+- No `git push --force` on `master` without explicit agreement from the team.
+- Before editing `.gitignore`, make sure it doesn't ignore source files (`*.js`, `*.css`, `*.html`, …).
 
-## Skill per agenti AI
+## AI agent skills
 
-Le skill condivise sono in `.agents/skills/` e collegate (symlink relativi) da `.claude/skills/`, così sono disponibili a tutti dopo il clone:
+Shared skills live in `.agents/skills/` and are linked (relative symlinks) from `.claude/skills/`, so everyone gets them after cloning:
 
-- `shadcn` — aggiungere, comporre e sistemare componenti shadcn/ui
-- `migrate-radix-to-base` — migrazione da Radix UI a Base UI
-- `react-best-practices` — performance e pattern React/Next.js
-- `composition-patterns` — API dei componenti (compound components, context)
-- `react-view-transitions` — animazioni di pagina e transizioni
-- `frontend-design` — direzione visiva della UI
-- `web-design-guidelines` — revisione di accessibilità e UX
+- `shadcn` — add, compose and fix shadcn/ui components
+- `migrate-radix-to-base` — migrate from Radix UI to Base UI
+- `react-best-practices` — React/Next.js performance and patterns
+- `composition-patterns` — component APIs (compound components, context)
+- `react-view-transitions` — page animations and transitions
+- `frontend-design` — visual direction for the UI
+- `web-design-guidelines` — accessibility and UX review
 
-Per aggiungere una skill: `pnpm dlx skills add <owner/repo>`, scegliendo l'installazione di progetto, poi committa con `chore(skills): …`.
+To add a skill: `pnpm dlx skills add <owner/repo>`, choose the project-level install, then commit with `chore(skills): …`.

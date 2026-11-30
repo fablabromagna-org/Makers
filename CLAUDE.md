@@ -173,6 +173,13 @@ Shared skills live in `.agents/skills/` and are linked (relative symlinks) from 
 
 To add a skill: `pnpm dlx skills add <owner/repo>`, choose the project-level install, then commit with `chore(skills): …`.
 
+## Security & dependencies
+
+- **CodeQL** (GitHub "default setup", configured in repo settings, not in a workflow file): scans `javascript-typescript` and `actions` with the **extended** security query suite on every push/PR to `master` and weekly. Findings appear under *Security → Code scanning*; fix them like bugs (with a test).
+- **Dependabot** (`.github/dependabot.yml`): weekly version updates on Monday for npm/pnpm packages (minor + patch grouped in one PR, majors one per PR) and GitHub Actions (grouped). Commit messages follow Conventional Commits (`build(deps): …`, `ci(deps): …`). Security updates are on in the repo settings and open PRs immediately.
+- Secret scanning and push protection are enabled: never commit secrets.
+- Review Dependabot PRs like any other: CI must be green; read the changelog for majors.
+
 ## Project status
 
 _Last updated: 2026-11-30_
@@ -184,6 +191,7 @@ _Last updated: 2026-11-30_
 - Dashboard: greets the user; check-in card with "Sono presente!" → dialog with 6 digit boxes and a fake dash (`123-456`), server-side validation (mocked), polling `GET /api/v1/checkin` every 5 s and when the dialog closes, live elapsed counter with start date/time and makerspace, "Termina presenza" asking the code again.
 - Top bar with user menu (sign out) and a 404 page behind login.
 - CI pipeline on GitHub Actions (format, lint, typecheck, tests, build).
+- CodeQL switched to the extended query suite (JS/TS + Actions); Dependabot version updates for pnpm and GitHub Actions.
 - Test suite (Vitest + Testing Library + MSW): redirect helpers, elapsed timer, full auth flow (guards, redirect round-trip, login, Google/Apple, registration, logout) and check-in card (code dialog, validation errors, polling every 5 s, refresh on close, check-out). TDD is now mandatory.
 - Verified in the browser: redirect round-trip, wrong password, register, wrong/valid code, polling, check-out, mobile and dark mode.
 

@@ -1,0 +1,40 @@
+# Dependabot version updates. Security updates are enabled in the repo
+# settings and are opened as soon as an advisory is published.
+# Docs: https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+version: 2
+
+updates:
+  # npm ecosystem also covers pnpm (reads pnpm-lock.yaml).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Rome
+    open-pull-requests-limit: 5
+    # Conventional Commits: "build(deps): bump …" / "build(deps-dev): bump …"
+    commit-message:
+      prefix: build
+      prefix-development: build
+      include: scope
+    groups:
+      # One PR for all minor/patch bumps, so the weekly noise stays low.
+      minor-and-patch:
+        update-types: [minor, patch]
+    # Major versions arrive one per PR, as they usually need code changes.
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Rome
+    # "ci(deps): bump actions/checkout …"
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      github-actions:
+        patterns: ["*"]

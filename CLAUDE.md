@@ -29,7 +29,12 @@ pnpm typecheck    # tsc -b
 pnpm lint
 pnpm build
 pnpm format       # prettier
+pnpm format:check # prettier, no writes (used by CI)
 ```
+
+## CI
+
+GitHub Actions workflow `.github/workflows/ci.yml` runs on every push to `master`, on pull requests and manually: install (`--frozen-lockfile`) → `format:check` → `lint` → `typecheck` → `build`, then uploads `dist/` as an artifact (7 days). Node 24; pnpm version comes from `packageManager` in `package.json`. Run the same commands locally before pushing.
 
 Dark mode follows the system; press `d` to toggle it (from the shadcn template's `ThemeProvider`).
 
@@ -154,6 +159,7 @@ _Last updated: 2026-11-30_
 - Auth: login page (logo + "Makers" title, email/password, Google, Apple), registration page, auth context, `RequireAuth` / `GuestOnly` guards with original-URL redirect (open-redirect safe).
 - Dashboard: greets the user; check-in card with "Sono presente!" → dialog with 6 digit boxes and a fake dash (`123-456`), server-side validation (mocked), polling `GET /api/v1/checkin` every 5 s and when the dialog closes, live elapsed counter with start date/time and makerspace, "Termina presenza" asking the code again.
 - Top bar with user menu (sign out) and a 404 page behind login.
+- CI pipeline on GitHub Actions (format, lint, typecheck, build).
 - Verified in the browser: redirect round-trip, wrong password, register, wrong/valid code, polling, check-out, mobile and dark mode.
 
 ### Next / open points
@@ -162,4 +168,5 @@ _Last updated: 2026-11-30_
 - Backend contract is a proposal: align endpoint paths, payloads and error codes with the backend team, then switch off mocks.
 - Google / Apple sign-in are simulated; implement the real OAuth flows once the backend supports them.
 - No automated tests yet (consider Vitest + Testing Library, reusing the MSW handlers).
+- No deployment pipeline yet (only CI); decide where the app will be hosted.
 - The production bundle is a single chunk > 500 kB; add route-level code splitting when more pages arrive.

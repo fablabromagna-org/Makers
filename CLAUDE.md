@@ -225,6 +225,6 @@ _Last updated: 2026-12-01_
 
 - **Logo:** replace the placeholder `src/assets/fablab-romagna-logo.svg` (and `public/favicon.svg`) with the official FabLab Romagna logo.
 - Backend contract is a proposal: align endpoint paths, payloads and error codes with the backend team, then switch off mocks.
-- Google / Apple sign-in are simulated. Real auth: Microsoft Entra External ID, see [docs/auth-entra-external-id-plan.md](docs/auth-entra-external-id-plan.md). The external tenant has been created (2026-11-30); next is Phase 1 (app registrations, user flow).
+- Auth is simulated. Real auth: Microsoft Entra External ID, see [docs/auth-entra-external-id-plan.md](docs/auth-entra-external-id-plan.md). **Decided 2026-12-01: Microsoft's hosted sign-in page (redirect) for everything** (email + password, Google, Apple); no native auth. Our login page becomes buttons only, the register form and its privacy checkbox go away, and privacy consent moves to a one-time in-app consent screen recorded by the API. The external tenant has been created (2026-11-30); next is Phase 1 (app registrations, user flow, branding).
 - No deployment pipeline yet (only CI); decide where the app will be hosted.
 - The production bundle is a single chunk > 500 kB; add route-level code splitting when more pages arrive.

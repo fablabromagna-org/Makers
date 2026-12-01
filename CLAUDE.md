@@ -15,8 +15,8 @@ The only exception is user-facing copy: the UI is in **Italian** (labels, messag
 ## Stack
 
 - [Vite](https://vite.dev) + React 19 + TypeScript, SPA routing with [React Router](https://reactrouter.com) (`createBrowserRouter`).
-- [shadcn/ui](https://ui.shadcn.com) on **Base UI** primitives, preset **`b5H6FE`** (style `nova`, base color `neutral`, theme `teal`, font Inter, icons `lucide`, radius `small`). Tailwind CSS v4; theme tokens in `src/index.css`.
-  - Inspect the preset: `pnpm dlx shadcn@latest preset decode b5H6FE`. Add components with `pnpm dlx shadcn@latest add <name>`; follow the `shadcn` skill rules (Base UI uses `render`, not `asChild`).
+- [shadcn/ui](https://ui.shadcn.com) on **Base UI** primitives, preset **`b4H6FE`** (style `nova`, base color `neutral`, theme `red`, font Roboto, icons `remixicon` via `@remixicon/react`, radius `small`). Tailwind CSS v4; theme tokens in `src/index.css`.
+  - Inspect the preset: `pnpm dlx shadcn@latest preset decode b4H6FE`. Add components with `pnpm dlx shadcn@latest add <name>`; follow the `shadcn` skill rules (Base UI uses `render`, not `asChild`).
 - API mocks: [MSW](https://mswjs.io) v3 (see [Mocked API](#mocked-api)).
 - **The backend is served from the same origin as the frontend, under `/api`** (e.g. `https://<domain>/api/v1/...`). Always call the API with relative URLs (`/api/v1/...`); no API base URL config and no CORS needed. In local development, once a real backend exists, proxy `/api` to it via `server.proxy` in `vite.config.ts`.
 - Package manager: **pnpm** (`pnpm install`, `pnpm dlx …`). Do not use `npm` or `yarn`, to avoid mismatched lockfiles.
@@ -191,7 +191,7 @@ To add a skill: `pnpm dlx skills add <owner/repo>`, choose the project-level ins
 
 ## Project status
 
-_Last updated: 2026-11-30_
+_Last updated: 2026-12-01_
 
 ### Done
 
@@ -200,6 +200,7 @@ _Last updated: 2026-11-30_
 - Dashboard: greets the user; check-in card with "Sono presente!" → dialog with 6 digit boxes and a fake dash (`123-456`), server-side validation (mocked), polling `GET /api/v1/checkin` every 5 s and when the dialog closes, live elapsed counter with start date/time and makerspace, "Termina presenza" asking the code again.
 - Top bar with user menu (sign out) and a 404 page behind login.
 - Typed, validated configuration (`src/config.ts`) with committed `.env` files and `.env.example`.
+- Switched to shadcn preset `b4H6FE` (red theme, Roboto, Remix icons); app icons migrated from Lucide.
 - CI pipeline on GitHub Actions (format, lint, typecheck, tests, build).
 - CodeQL switched to the extended query suite (JS/TS + Actions); Dependabot version updates for pnpm and GitHub Actions.
 - Test suite (Vitest + Testing Library + MSW): redirect helpers, elapsed timer, full auth flow (guards, redirect round-trip, login, Google/Apple, registration, logout) and check-in card (code dialog, validation errors, polling every 5 s, refresh on close, check-out). TDD is now mandatory.

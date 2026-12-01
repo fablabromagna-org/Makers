@@ -1,4 +1,4 @@
-import { LogOutIcon } from "lucide-react"
+import { RiLogoutBoxRLine } from "@remixicon/react"
 import { Link, Outlet } from "react-router"
 
 import logoUrl from "@/assets/fablab-romagna-logo.svg"
@@ -65,7 +65,7 @@ export function AppShell() {
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
                   <DropdownMenuItem onClick={() => void logout()}>
-                    <LogOutIcon />
+                    <RiLogoutBoxRLine />
                     Esci
                   </DropdownMenuItem>
                 </DropdownMenuGroup>

@@ -1,4 +1,4 @@
-import { CircleAlertIcon } from "lucide-react"
+import { RiErrorWarningLine } from "@remixicon/react"
 import { Link, useSearchParams } from "react-router"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -48,7 +48,7 @@ export function RegisterPage() {
         <FieldGroup>
           {error && (
             <Alert variant="destructive">
-              <CircleAlertIcon />
+              <RiErrorWarningLine />
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}

@@ -1,10 +1,10 @@
 import * as React from "react"
 import {
-  CircleAlertIcon,
-  LogInIcon,
-  LogOutIcon,
-  MapPinIcon,
-} from "lucide-react"
+  RiErrorWarningLine,
+  RiLoginBoxLine,
+  RiLogoutBoxRLine,
+  RiMapPinLine,
+} from "@remixicon/react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -60,7 +60,7 @@ export function CheckinCard() {
         <CardContent className="flex flex-col gap-4">
           {error && (
             <Alert variant="destructive">
-              <CircleAlertIcon />
+              <RiErrorWarningLine />
               <AlertDescription>
                 Impossibile aggiornare lo stato della presenza. Riprovo tra
                 poco…
@@ -81,7 +81,7 @@ export function CheckinCard() {
                 dal {startedAtFormat.format(new Date(status.checkin.startedAt))}
               </p>
               <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                <MapPinIcon className="size-3" />
+                <RiMapPinLine className="size-3" />
                 {status.checkin.makerspace.name}
               </p>
             </div>
@@ -97,7 +97,7 @@ export function CheckinCard() {
             className="w-full"
             onClick={() => setDialogMode("end")}
           >
-            <LogOutIcon data-icon="inline-start" />
+            <RiLogoutBoxRLine data-icon="inline-start" />
             Termina presenza
           </Button>
         ) : (
@@ -107,7 +107,7 @@ export function CheckinCard() {
             disabled={status === null}
             onClick={() => setDialogMode("start")}
           >
-            <LogInIcon data-icon="inline-start" />
+            <RiLoginBoxLine data-icon="inline-start" />
             Sono presente!
           </Button>
         )}

@@ -4,7 +4,11 @@
 
 import type { Checkin, Makerspace, User } from "@/lib/api-types"
 
-type MockUser = User & { password: string }
+type MockUser = User & {
+  password: string
+  /** ISO timestamp of the privacy policy consent (GDPR record). */
+  privacyPolicyAcceptedAt?: string
+}
 
 type MockDb = {
   users: MockUser[]

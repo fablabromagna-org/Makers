@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useTranslation } from "react-i18next"
 import { REGEXP_ONLY_DIGITS } from "input-otp"
 
 import { Button } from "@/components/ui/button"
@@ -19,30 +20,13 @@ import {
   InputOTPSlot,
 } from "@/components/ui/input-otp"
 import { Spinner } from "@/components/ui/spinner"
-import { api, ApiError } from "@/lib/api"
+import { describeError } from "@/i18n/errors"
+import { api } from "@/lib/api"
 import type { CheckinStatus } from "@/lib/api-types"
 
 export const CODE_LENGTH = 6
 
 export type CheckinDialogMode = "start" | "end"
-
-const COPY: Record<
-  CheckinDialogMode,
-  { title: string; description: string; submit: string }
-> = {
-  start: {
-    title: "Registra la presenza",
-    description:
-      "Inserisci il codice di 6 cifre mostrato sullo schermo del Makerspace.",
-    submit: "Conferma presenza",
-  },
-  end: {
-    title: "Termina la presenza",
-    description:
-      "Inserisci il codice di 6 cifre mostrato sullo schermo per registrare l'uscita.",
-    submit: "Termina presenza",
-  },
-}
 
 export function CheckinCodeDialog({
   mode,
@@ -55,20 +39,22 @@ export function CheckinCodeDialog({
   onOpenChange: (open: boolean) => void
   onSuccess: (status: CheckinStatus) => void
 }) {
-  const copy = COPY[mode]
+  const { t } = useTranslation()
 
   return (
     <Dialog open={open} onOpenChange={(next) => onOpenChange(next)}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{copy.title}</DialogTitle>
-          <DialogDescription>{copy.description}</DialogDescription>
+          <DialogTitle>{t(`checkin.dialog.${mode}.title`)}</DialogTitle>
+          <DialogDescription>
+            {t(`checkin.dialog.${mode}.description`)}
+          </DialogDescription>
         </DialogHeader>
         {/* Remount on every open so the code and errors start empty. */}
         {open && (
           <CodeForm
             mode={mode}
-            submitLabel={copy.submit}
+            submitLabel={t(`checkin.dialog.${mode}.submit`)}
             onSuccess={(status) => {
               onSuccess(status)
               onOpenChange(false)
@@ -91,7 +77,10 @@ function CodeForm({
 }) {
   const [code, setCode] = React.useState("")
   const [pending, setPending] = React.useState(false)
-  const [error, setError] = React.useState<string | null>(null)
+  const { t } = useTranslation()
+  // Keep the raw error so the message follows language changes.
+  const [error, setError] = React.useState<unknown>(null)
+  const errorMessage = error === null ? null : describeError(error, t)
 
   const submit = async (value: string) => {
     if (value.length !== CODE_LENGTH || pending) return
@@ -104,11 +93,7 @@ function CodeForm({
           : await api.checkin.end(value)
       onSuccess(status)
     } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "Impossibile contattare il server. Riprova."
-      )
+      setError(err)
       setCode("")
       setPending(false)
     }
@@ -122,19 +107,22 @@ function CodeForm({
         void submit(code)
       }}
     >
-      <Field data-invalid={!!error || undefined} className="items-center">
+      <Field
+        data-invalid={error !== null || undefined}
+        className="items-center"
+      >
         <InputOTP
           maxLength={CODE_LENGTH}
           pattern={REGEXP_ONLY_DIGITS}
           inputMode="numeric"
           autoComplete="one-time-code"
           autoFocus
-          aria-label="Codice di 6 cifre"
+          aria-label={t("checkin.codeLabel")}
           value={code}
           disabled={pending}
           onChange={(value) => {
             setCode(value)
-            if (error) setError(null)
+            if (error !== null) setError(null)
           }}
           onComplete={(value: string) => void submit(value)}
           containerClassName="justify-center"
@@ -142,17 +130,17 @@ function CodeForm({
           <InputOTPGroup>
             <InputOTPSlot
               index={0}
-              aria-invalid={!!error || undefined}
+              aria-invalid={error !== null || undefined}
               className="size-11 text-lg"
             />
             <InputOTPSlot
               index={1}
-              aria-invalid={!!error || undefined}
+              aria-invalid={error !== null || undefined}
               className="size-11 text-lg"
             />
             <InputOTPSlot
               index={2}
-              aria-invalid={!!error || undefined}
+              aria-invalid={error !== null || undefined}
               className="size-11 text-lg"
             />
           </InputOTPGroup>
@@ -160,26 +148,28 @@ function CodeForm({
           <InputOTPGroup>
             <InputOTPSlot
               index={3}
-              aria-invalid={!!error || undefined}
+              aria-invalid={error !== null || undefined}
               className="size-11 text-lg"
             />
             <InputOTPSlot
               index={4}
-              aria-invalid={!!error || undefined}
+              aria-invalid={error !== null || undefined}
               className="size-11 text-lg"
             />
             <InputOTPSlot
               index={5}
-              aria-invalid={!!error || undefined}
+              aria-invalid={error !== null || undefined}
               className="size-11 text-lg"
             />
           </InputOTPGroup>
         </InputOTP>
-        {error && <FieldError className="text-center">{error}</FieldError>}
+        {errorMessage && (
+          <FieldError className="text-center">{errorMessage}</FieldError>
+        )}
       </Field>
       <DialogFooter>
         <DialogClose render={<Button type="button" variant="outline" />}>
-          Annulla
+          {t("common.cancel")}
         </DialogClose>
         <Button type="submit" disabled={pending || code.length !== CODE_LENGTH}>
           {pending && <Spinner data-icon="inline-start" />}

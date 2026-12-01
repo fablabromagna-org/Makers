@@ -10,7 +10,7 @@ Repository: https://github.com/fablabromagna-org/Makers (main branch: `master`).
 
 Everything committed to this repository is written in **English**: code, identifiers, comments, documentation (including this file), commit messages, branch names, PR titles and descriptions, and issue text.
 
-The only exception is user-facing copy: the UI is in **Italian** (labels, messages, errors shown to users). For now those strings live inline in the components; move them to translation files if/when i18n is introduced. Conversations with AI agents may happen in any language, but what they write into the repo must be in English.
+The only exception is user-facing copy: the UI is in **Italian and English** (see [Internationalization](#internationalization)). Conversations with AI agents may happen in any language, but what they write into the repo must be in English.
 
 ## Stack
 
@@ -71,11 +71,21 @@ GitHub Actions workflow `.github/workflows/ci.yml` runs on every push to `master
 
 Dark mode follows the system; press `d` to toggle it (from the shadcn template's `ThemeProvider`).
 
+## Internationalization
+
+- [i18next](https://www.i18next.com) + `react-i18next`. Languages: **Italian (default)** and **English**. Setup in `src/i18n/index.ts`; translations in `src/i18n/locales/it.ts` (reference) and `en.ts`, typed as `Messages`, so a missing English key or a mistyped `t("…")` key fails `pnpm typecheck`.
+- **Never hard-code user-facing text**: use `t("area.key")` from `useTranslation()`, `<Trans>` for text with links (use a custom tag such as `<policy>`; never `<link>` or other void HTML tags), and `Intl` with `i18n.language` for dates/numbers.
+- Initial language: saved choice (`localStorage` key `makers-language`) → first supported browser language → Italian. `setLanguage()` switches and saves; `<html lang>` follows.
+- Store raw errors in state and translate at render (`describeError` in `src/i18n/errors.ts`), so messages follow language changes.
+- Tests run in Italian (pinned in `src/test/setup.ts`); test English in `src/i18n/i18n-flow.test.tsx`.
+
 ## Product rules
 
 - **Every page requires login** unless stated otherwise. Unknown URLs are also behind login (they show the 404 page once signed in).
 - **Always preserve the original URL** when redirecting to login: guards send users to `/login?redirect=<path+query+hash>`, the login/register links carry the param along, and after sign-in users land back on the original URL. Only same-origin relative paths are accepted (`safeRedirect` in `src/features/auth/redirect.ts`) to avoid open redirects.
 - Sign-in methods: email + password registration (first name, last name, email, password), Google account, Apple ID.
+- **Privacy policy** (https://fablabromagna.org/trasparenza, always opened in a new tab): email registration requires ticking "Ho letto e accetto l'informativa sulla privacy."; the API rejects sign-ups without consent and records when it was given. Google/Apple users accept it through the notice under the social buttons (login and register pages), so they don't tick the checkbox.
+- **Forms use placeholders, not visible labels.** Keep a `FieldLabel` with `className="sr-only"` on every field so it still has an accessible name (tests query fields by label).
 - **All API calls are mocked** until the backend is ready. Never call a real backend unless asked; add or update the matching MSW handler whenever you add an endpoint.
 
 ## Project structure
@@ -89,7 +99,9 @@ src/
   mocks/                     # MSW handlers + in-memory mock DB (persisted in localStorage)
   components/ui/             # shadcn components (generated; edit with care)
   components/app-shell.tsx   # signed-in layout: top bar + user menu
-  features/auth/             # auth context, route guards, redirect helpers, login/register pages
+  i18n/                      # i18next setup, language detection, locales/it.ts + locales/en.ts, API error messages
+  components/language-switcher.tsx  # IT/EN menu (auth pages and top bar)
+  features/auth/             # auth context, route guards, redirect helpers, login/register pages, privacy link
   features/checkin/          # check-in card, 6-digit code dialog, status polling, live timer
   features/dashboard/        # home page
   assets/fablab-romagna-logo.svg  # PLACEHOLDER logo, replace with the official one
@@ -103,14 +115,14 @@ MSW intercepts `/api/v1/*` in the browser (`src/mocks/handlers.ts`). It uses a s
 |---|---|---|
 | GET | `/api/v1/auth/me` | Current user, `401` if signed out |
 | POST | `/api/v1/auth/login` | `{ email, password }` |
-| POST | `/api/v1/auth/register` | `{ firstName, lastName, email, password }`, `409` if email taken |
+| POST | `/api/v1/auth/register` | `{ firstName, lastName, email, password, privacyPolicyAccepted: true }`, `409` if email taken, `422 privacy_policy_required` without consent |
 | POST | `/api/v1/auth/oauth/:provider` | `google` \| `apple`; mock signs in as the demo user (real flow will likely be a redirect) |
 | POST | `/api/v1/auth/logout` | `204` |
 | GET | `/api/v1/checkin` | `{ active, checkin: { id, startedAt, makerspace } \| null }` |
 | POST | `/api/v1/checkin` | `{ code }` (6 digits, no dash) → starts check-in; `422` invalid code |
-| POST | `/api/v1/checkin/checkout` | `{ code }` → ends check-in; code must belong to the same makerspace |
+| POST | `/api/v1/checkin/checkout` | `{ code }` → ends check-in; `422 wrong_makerspace` if the code is for another makerspace |
 
-Errors use `{ error: <code>, message: <Italian user-facing message> }`. Session is assumed to be a cookie (`credentials: "include"`).
+Errors use `{ error: <code>, message: <fallback message> }`. The UI shows the translation of `error` from `apiErrors` in the locales (add one for every new code) and falls back to `message` only for unknown codes. Session is assumed to be a cookie (`credentials: "include"`).
 
 **Test data (mock only):** user `demo@makers.test` / `makers123`. On-screen codes: `123-456` → "Makerspace Demo", `654-321` → "Laboratorio di prova".
 
@@ -201,6 +213,9 @@ _Last updated: 2026-12-01_
 - Top bar with user menu (sign out) and a 404 page behind login.
 - Typed, validated configuration (`src/config.ts`) with committed `.env` files and `.env.example`.
 - Switched to shadcn preset `b4H6FE` (red theme, Roboto, Remix icons); app icons migrated from Lucide.
+- Privacy policy: required checkbox for email registration, notice with link under the Google/Apple buttons; the mock stores the consent timestamp.
+- i18n with i18next: Italian (default) and English, language picked from the user's choice or the browser, switcher on auth pages and in the top bar, dates and API errors translated.
+- Forms use placeholders with screen-reader-only labels.
 - CI pipeline on GitHub Actions (format, lint, typecheck, tests, build).
 - CodeQL switched to the extended query suite (JS/TS + Actions); Dependabot version updates for pnpm and GitHub Actions.
 - Test suite (Vitest + Testing Library + MSW): redirect helpers, elapsed timer, full auth flow (guards, redirect round-trip, login, Google/Apple, registration, logout) and check-in card (code dialog, validation errors, polling every 5 s, refresh on close, check-out). TDD is now mandatory.

@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client"
 import { RouterProvider } from "react-router"
 
 import "./index.css"
+import "@/i18n"
 import { ThemeProvider } from "@/components/theme-provider.tsx"
 import { config } from "@/config"
 import { AuthProvider } from "@/features/auth/auth-provider"

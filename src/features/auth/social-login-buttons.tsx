@@ -1,17 +1,19 @@
 import * as React from "react"
+import { Trans, useTranslation } from "react-i18next"
 
 import { AppleIcon, GoogleIcon } from "@/components/brand-icons"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
+import { privacyPolicyLink } from "@/features/auth/privacy-policy"
 import type { OAuthProvider } from "@/lib/api-types"
 
 const PROVIDERS: Array<{
   id: OAuthProvider
-  label: string
+  name: string
   icon: React.ComponentType<React.ComponentProps<"svg">>
 }> = [
-  { id: "google", label: "Continua con Google", icon: GoogleIcon },
-  { id: "apple", label: "Continua con Apple", icon: AppleIcon },
+  { id: "google", name: "Google", icon: GoogleIcon },
+  { id: "apple", name: "Apple", icon: AppleIcon },
 ]
 
 export function SocialLoginButtons({
@@ -23,9 +25,10 @@ export function SocialLoginButtons({
   disabled: boolean
   onSelect: (provider: OAuthProvider) => void
 }) {
+  const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-2">
-      {PROVIDERS.map(({ id, label, icon: Icon }) => (
+      {PROVIDERS.map(({ id, name, icon: Icon }) => (
         <Button
           key={id}
           type="button"
@@ -39,9 +42,15 @@ export function SocialLoginButtons({
           ) : (
             <Icon data-icon="inline-start" />
           )}
-          {label}
+          {t("auth.continueWith", { provider: name })}
         </Button>
       ))}
+      <p className="text-center text-xs text-muted-foreground">
+        <Trans
+          i18nKey="auth.socialPrivacyNotice"
+          components={{ policy: privacyPolicyLink }}
+        />
+      </p>
     </div>
   )
 }

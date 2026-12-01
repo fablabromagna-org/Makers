@@ -1,7 +1,10 @@
 import "@testing-library/jest-dom/vitest"
 
 import { cleanup } from "@testing-library/react"
-import { afterAll, afterEach, beforeAll } from "vitest"
+import { afterAll, afterEach, beforeAll, beforeEach } from "vitest"
+
+import { i18n } from "@/i18n"
+import { LANGUAGE_STORAGE_KEY } from "@/i18n/language"
 
 import { resetDb } from "@/mocks/db"
 import { server } from "@/mocks/node"
@@ -25,10 +28,14 @@ document.elementFromPoint ??= () => null
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }))
 
+// jsdom reports an English browser: pin Italian, the app's default.
+beforeEach(() => i18n.changeLanguage("it"))
+
 afterEach(() => {
   cleanup()
   server.resetHandlers()
   resetDb()
+  localStorage.removeItem(LANGUAGE_STORAGE_KEY)
 })
 
 afterAll(() => server.close())

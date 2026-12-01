@@ -41,7 +41,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(
       response.status,
       error?.error ?? "unknown_error",
-      error?.message ?? "Si è verificato un errore. Riprova."
+      // Shown only for codes the UI doesn't translate (see i18n/errors.ts).
+      error?.message ?? ""
     )
   }
 

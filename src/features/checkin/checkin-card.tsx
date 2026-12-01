@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useTranslation } from "react-i18next"
 import {
   RiErrorWarningLine,
   RiLoginBoxLine,
@@ -25,15 +26,20 @@ import {
 import { ElapsedTime } from "@/features/checkin/elapsed-time"
 import { useCheckinStatus } from "@/features/checkin/use-checkin-status"
 
-const startedAtFormat = new Intl.DateTimeFormat("it-IT", {
+const STARTED_AT_FORMAT: Intl.DateTimeFormatOptions = {
   weekday: "long",
   day: "numeric",
   month: "long",
   hour: "2-digit",
   minute: "2-digit",
-})
+}
 
 export function CheckinCard() {
+  const { t, i18n } = useTranslation()
+  const startedAtFormat = React.useMemo(
+    () => new Intl.DateTimeFormat(i18n.language, STARTED_AT_FORMAT),
+    [i18n.language]
+  )
   const { status, error, refresh, update } = useCheckinStatus()
   const [dialogMode, setDialogMode] = React.useState<CheckinDialogMode | null>(
     null
@@ -48,11 +54,11 @@ export function CheckinCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Presenza</CardTitle>
+        <CardTitle>{t("checkin.title")}</CardTitle>
         <CardDescription>
           {status?.active
-            ? "Sei registrato come presente."
-            : "Registra la tua presenza quando arrivi in un Makerspace."}
+            ? t("checkin.activeDescription")
+            : t("checkin.inactiveDescription")}
         </CardDescription>
       </CardHeader>
 
@@ -61,10 +67,7 @@ export function CheckinCard() {
           {error && (
             <Alert variant="destructive">
               <RiErrorWarningLine />
-              <AlertDescription>
-                Impossibile aggiornare lo stato della presenza. Riprovo tra
-                poco…
-              </AlertDescription>
+              <AlertDescription>{t("checkin.statusError")}</AlertDescription>
             </Alert>
           )}
 
@@ -72,13 +75,17 @@ export function CheckinCard() {
             <Skeleton className="h-16 w-full" />
           ) : status.active ? (
             <div className="flex flex-col items-center gap-1 py-2 text-center">
-              <Badge variant="secondary">Presente da</Badge>
+              <Badge variant="secondary">{t("checkin.presentFor")}</Badge>
               <ElapsedTime
                 since={status.checkin.startedAt}
                 className="font-heading text-5xl font-semibold tracking-tight tabular-nums"
               />
               <p className="text-xs text-muted-foreground">
-                dal {startedAtFormat.format(new Date(status.checkin.startedAt))}
+                {t("checkin.since", {
+                  date: startedAtFormat.format(
+                    new Date(status.checkin.startedAt)
+                  ),
+                })}
               </p>
               <p className="flex items-center gap-1 text-xs text-muted-foreground">
                 <RiMapPinLine className="size-3" />
@@ -98,7 +105,7 @@ export function CheckinCard() {
             onClick={() => setDialogMode("end")}
           >
             <RiLogoutBoxRLine data-icon="inline-start" />
-            Termina presenza
+            {t("checkin.checkOut")}
           </Button>
         ) : (
           <Button
@@ -108,7 +115,7 @@ export function CheckinCard() {
             onClick={() => setDialogMode("start")}
           >
             <RiLoginBoxLine data-icon="inline-start" />
-            Sono presente!
+            {t("checkin.checkIn")}
           </Button>
         )}
       </CardFooter>

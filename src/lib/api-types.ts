@@ -31,6 +31,8 @@ export type RegisterRequest = {
   lastName: string
   email: string
   password: string
+  /** Must be true: the user ticked the privacy policy checkbox. */
+  privacyPolicyAccepted: true
 }
 
 export type OAuthProvider = "google" | "apple"

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
 import { Button } from "@/components/ui/button"
@@ -10,16 +11,15 @@ import {
 } from "@/components/ui/empty"
 
 export function NotFoundPage() {
+  const { t } = useTranslation()
   return (
     <Empty>
       <EmptyHeader>
-        <EmptyTitle>Pagina non trovata</EmptyTitle>
-        <EmptyDescription>
-          La pagina che cerchi non esiste o è stata spostata.
-        </EmptyDescription>
+        <EmptyTitle>{t("notFound.title")}</EmptyTitle>
+        <EmptyDescription>{t("notFound.description")}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button render={<Link to="/" />}>Torna alla home</Button>
+        <Button render={<Link to="/" />}>{t("notFound.home")}</Button>
       </EmptyContent>
     </Empty>
   )

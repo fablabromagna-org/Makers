@@ -60,6 +60,13 @@ export const handlers = [
   http.post("/api/v1/auth/register", async ({ request }) => {
     await delay(600)
     const body = (await request.json()) as RegisterRequest
+    if (body.privacyPolicyAccepted !== true) {
+      return error(
+        422,
+        "privacy_policy_required",
+        "Per registrarti devi accettare l'informativa sulla privacy."
+      )
+    }
     const email = body.email?.trim().toLowerCase()
     if (db.users.some((u) => u.email.toLowerCase() === email)) {
       return error(
@@ -74,6 +81,7 @@ export const handlers = [
       lastName: body.lastName.trim(),
       email,
       password: body.password,
+      privacyPolicyAcceptedAt: new Date().toISOString(),
     }
     db.users.push(user)
     db.sessionUserId = user.id
@@ -154,7 +162,7 @@ export const handlers = [
     if (MOCK_CODES[code]?.id !== active.makerspace.id) {
       return error(
         422,
-        "invalid_code",
+        "wrong_makerspace",
         "Codice non valido per questo Makerspace. Controlla lo schermo e riprova."
       )
     }

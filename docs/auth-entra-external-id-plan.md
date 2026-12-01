@@ -95,6 +95,17 @@ The consent can no longer be a checkbox in our form, because sign-up happens on 
 
 ## Phase 1 — Tenant configuration
 
+**Done on 2026-12-01 in the portal** (to be imported into Terraform later), tenant **Makers** (`makersflr.onmicrosoft.com`, tenant ID `8868fcec-9be3-41b1-91be-059141e2052d`, sign-in domain `makersflr.ciamlogin.com`):
+
+| Item | Value |
+|---|---|
+| `makers-api` | client ID `0db002f5-9773-4622-8e96-106ccef327ec`, Application ID URI `api://0db002f5-9773-4622-8e96-106ccef327ec`, scope `access_as_user` (admins only consent, enabled) |
+| `makers-spa` | client ID `e20f46a3-7463-4a23-9860-dd359e2ff797`, single tenant, SPA redirect `http://localhost:5173`, delegated `makers-api/access_as_user` + `User.Read`, admin consent granted |
+| User flow `makers-signup-signin` | sign up and sign in, email with password, collects Given Name and Surname, linked to `makers-spa` |
+
+Still to do: Google and Apple identity providers, company branding (logo, colors, privacy link, IT/EN), production redirect URI, the checks marked **[verify]** below. The frontend values are in `.env` (`VITE_ENTRA_*`).
+
+
 1. **App registrations**
    - `makers-api`: expose a scope, e.g. `api://<app-id>/access_as_user`.
    - `makers-spa`: platform *Single-page application*, redirect URIs `http://localhost:5173` and the production URL; API permission to `access_as_user`. Native authentication stays **off**.

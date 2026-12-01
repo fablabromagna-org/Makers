@@ -2,6 +2,7 @@ import * as React from "react"
 import { useTranslation } from "react-i18next"
 
 import { describeError } from "@/i18n/errors"
+import { ApiError } from "@/lib/api"
 import type { OAuthProvider } from "@/lib/api-types"
 
 export type AuthActionKind = "signIn" | "signUp" | "consent" | OAuthProvider
@@ -22,6 +23,9 @@ export function useAuthAction() {
         await action()
         setPending(null)
       } catch (err) {
+        // API errors are expected (shown to the user); anything else is a bug
+        // or an identity provider failure worth seeing in the console.
+        if (!(err instanceof ApiError)) console.error("[auth]", err)
         setError(err)
         setPending(null)
       }

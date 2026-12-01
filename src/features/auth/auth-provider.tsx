@@ -1,11 +1,7 @@
 import * as React from "react"
 
-import { config } from "@/config"
-import {
-  createAuthClient,
-  type SignInOptions,
-} from "@/features/auth/auth-client"
-import { api, ApiError } from "@/lib/api"
+import type { AuthClient, SignInOptions } from "@/features/auth/auth-client"
+import { api, ApiError, setAccessTokenProvider } from "@/lib/api"
 import type { User } from "@/lib/api-types"
 
 type AuthState =
@@ -21,9 +17,14 @@ type AuthContextValue = AuthState & {
 
 const AuthContext = React.createContext<AuthContextValue | null>(null)
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  // Selected by VITE_AUTH_PROVIDER (mock or Entra).
-  const [client] = React.useState(() => createAuthClient(config))
+export function AuthProvider({
+  client,
+  children,
+}: {
+  /** Already initialized (see main.tsx). */
+  client: AuthClient
+  children: React.ReactNode
+}) {
   const [state, setState] = React.useState<AuthState>({
     status: "loading",
     user: null,
@@ -31,6 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     let cancelled = false
+    setAccessTokenProvider(client.getAccessToken)
     api.auth
       .me()
       .then((user) => {
@@ -46,7 +48,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [client])
 
   const value = React.useMemo<AuthContextValue>(() => {
     const signedIn = (user: User) => setState({ status: "authenticated", user })

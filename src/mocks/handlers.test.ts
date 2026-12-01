@@ -61,3 +61,72 @@ describe("POST /api/v1/me/privacy-consent", () => {
     expect(member?.privacyPolicyAcceptedAt).toEqual(expect.any(String))
   })
 })
+
+/** Unsigned JWT with the given claims (the mock doesn't check signatures). */
+function fakeToken(claims: object) {
+  const encode = (value: object) =>
+    btoa(JSON.stringify(value))
+      .replace(/=+$/, "")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+  return `${encode({ alg: "none" })}.${encode(claims)}.`
+}
+
+describe("bearer tokens (Entra)", () => {
+  it("identifies the member from the token claims", async () => {
+    const response = await fetch("/api/v1/auth/me", {
+      headers: {
+        Authorization: `Bearer ${fakeToken({
+          oid: "entra-oid-1",
+          given_name: "Giulia",
+          family_name: "Bianchi",
+          email: "giulia@makers.test",
+        })}`,
+      },
+    })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      firstName: "Giulia",
+      lastName: "Bianchi",
+      email: "giulia@makers.test",
+      privacyConsentRequired: true,
+    })
+    expect(db.users.some((u) => u.id === "entra-oid-1")).toBe(true)
+  })
+
+  it("keeps name and email in sync with the token, like an upsert", async () => {
+    db.users.push({
+      id: "entra-oid-2",
+      firstName: "Maker",
+      lastName: "",
+      email: "old@makers.test",
+      privacyPolicyAcceptedAt: "2026-12-01T10:00:00.000Z",
+    })
+
+    const response = await fetch("/api/v1/auth/me", {
+      headers: {
+        Authorization: `Bearer ${fakeToken({
+          oid: "entra-oid-2",
+          given_name: "Giulia",
+          family_name: "Bianchi",
+          email: "giulia@makers.test",
+        })}`,
+      },
+    })
+
+    expect(await response.json()).toMatchObject({
+      firstName: "Giulia",
+      lastName: "Bianchi",
+      email: "giulia@makers.test",
+      privacyConsentRequired: false,
+    })
+  })
+
+  it("rejects a token without the member id", async () => {
+    const response = await fetch("/api/v1/auth/me", {
+      headers: { Authorization: `Bearer ${fakeToken({ name: "x" })}` },
+    })
+    expect(response.status).toBe(401)
+  })
+})

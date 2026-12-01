@@ -5,7 +5,7 @@ import { db, DEMO_USER } from "@/mocks/db"
 
 describe("createAuthClient", () => {
   it("uses the mock client with VITE_AUTH_PROVIDER=mock", async () => {
-    const client = createAuthClient({
+    const client = await createAuthClient({
       useMocks: true,
       auth: { provider: "mock" },
     })
@@ -17,17 +17,17 @@ describe("createAuthClient", () => {
     expect(db.sessionUserId).toBeNull()
   })
 
-  it("fails clearly while the Entra client is not implemented", () => {
-    expect(() =>
-      createAuthClient({
-        useMocks: false,
-        auth: {
-          provider: "entra",
-          clientId: "11111111-2222-3333-4444-555555555555",
-          authority: "https://fablabromagna.ciamlogin.com/",
-          apiScope: "api://66666666-7777-8888-9999-000000000000/access_as_user",
-        },
-      })
-    ).toThrow("The Entra auth client is not implemented yet.")
+  it("uses MSAL with VITE_AUTH_PROVIDER=entra", async () => {
+    const client = await createAuthClient({
+      useMocks: false,
+      auth: {
+        provider: "entra",
+        clientId: "11111111-2222-3333-4444-555555555555",
+        authority: "https://fablabromagna.ciamlogin.com/",
+        apiScope: "api://66666666-7777-8888-9999-000000000000/access_as_user",
+      },
+    })
+    // No account in the session: no token, and no network call.
+    expect(await client.getAccessToken()).toBeNull()
   })
 })

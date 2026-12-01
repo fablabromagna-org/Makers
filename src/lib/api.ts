@@ -17,13 +17,24 @@ export class ApiError extends Error {
   }
 }
 
+type AccessTokenProvider = () => Promise<string | null>
+
+let getAccessToken: AccessTokenProvider | null = null
+
+/** Set by AuthProvider: every request then carries the user's token. */
+export function setAccessTokenProvider(provider: AccessTokenProvider | null) {
+  getAccessToken = provider
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getAccessToken ? await getAccessToken() : null
   const response = await fetch(path, {
     credentials: "include",
     ...init,
     headers: {
       Accept: "application/json",
       ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
   })

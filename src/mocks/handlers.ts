@@ -26,6 +26,54 @@ const error = (status: number, code: string, message: string) =>
 const unauthorized = () =>
   error(401, "unauthorized", "Sessione scaduta. Accedi di nuovo.")
 
+type TokenClaims = {
+  oid?: string
+  given_name?: string
+  family_name?: string
+  email?: string
+  preferred_username?: string
+}
+
+function decodeClaims(token: string): TokenClaims | null {
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")
+    return JSON.parse(atob(payload)) as TokenClaims
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The signed-in member: from the bearer token (Entra) or the mock session.
+ * Like the real backend, the member is upserted from the token claims
+ * (created on first use, name and email refreshed on every request). The mock trusts the token without checking its signature: the
+ * real backend must validate it (issuer, audience, signature, expiry).
+ */
+function requestMember(request: Request): MockUser | undefined {
+  const header = request.headers.get("Authorization")
+  if (!header?.startsWith("Bearer ")) return currentUser()
+
+  const claims = decodeClaims(header.slice("Bearer ".length))
+  if (!claims?.oid) return undefined
+  let member = db.users.find((u) => u.id === claims.oid)
+  if (!member) {
+    member = {
+      id: claims.oid,
+      firstName: "Maker",
+      lastName: "",
+      email: "",
+      privacyPolicyAcceptedAt: null,
+    }
+    db.users.push(member)
+  }
+  // Upsert: the identity provider owns name and email.
+  member.firstName = claims.given_name ?? member.firstName
+  member.lastName = claims.family_name ?? member.lastName
+  member.email = claims.email ?? claims.preferred_username ?? member.email
+  persist()
+  return member
+}
+
 const isValidCodeFormat = (code: unknown): code is string =>
   typeof code === "string" && /^\d{6}$/.test(code)
 
@@ -36,9 +84,9 @@ function statusFor(userId: string): CheckinStatus {
 
 export const handlers = [
   // ---------- Auth ----------
-  http.get("/api/v1/auth/me", async () => {
+  http.get("/api/v1/auth/me", async ({ request }) => {
     await delay(200)
-    const user = currentUser()
+    const user = requestMember(request)
     return user ? HttpResponse.json(toPublicUser(user)) : unauthorized()
   }),
 
@@ -76,9 +124,9 @@ export const handlers = [
   }),
 
   // ---------- Member ----------
-  http.post("/api/v1/me/privacy-consent", async () => {
+  http.post("/api/v1/me/privacy-consent", async ({ request }) => {
     await delay(300)
-    const user = currentUser()
+    const user = requestMember(request)
     if (!user) return unauthorized()
     user.privacyPolicyAcceptedAt = new Date().toISOString()
     persist()
@@ -86,16 +134,16 @@ export const handlers = [
   }),
 
   // ---------- Check-in ----------
-  http.get("/api/v1/checkin", async () => {
+  http.get("/api/v1/checkin", async ({ request }) => {
     await delay(250)
-    const user = currentUser()
+    const user = requestMember(request)
     if (!user) return unauthorized()
     return HttpResponse.json(statusFor(user.id))
   }),
 
   http.post("/api/v1/checkin", async ({ request }) => {
     await delay(600)
-    const user = currentUser()
+    const user = requestMember(request)
     if (!user) return unauthorized()
 
     const { code } = (await request.json()) as CheckinCodeRequest
@@ -125,7 +173,7 @@ export const handlers = [
 
   http.post("/api/v1/checkin/checkout", async ({ request }) => {
     await delay(600)
-    const user = currentUser()
+    const user = requestMember(request)
     if (!user) return unauthorized()
 
     const active = db.checkins[user.id]

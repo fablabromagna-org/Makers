@@ -6,6 +6,7 @@ import "./index.css"
 import "@/i18n"
 import { ThemeProvider } from "@/components/theme-provider.tsx"
 import { config } from "@/config"
+import { createAuthClient } from "@/features/auth/auth-client"
 import { AuthProvider } from "@/features/auth/auth-provider"
 import { router } from "@/router"
 
@@ -24,14 +25,22 @@ async function enableMocking() {
   }
 }
 
-void enableMocking().then(() => {
+async function start() {
+  await enableMocking()
+  const authClient = await createAuthClient(config)
+  // Completes a sign-in redirect, if any, before the first render.
+  const returnTo = await authClient.initialize()
+  if (returnTo) await router.navigate(returnTo, { replace: true })
+
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <ThemeProvider>
-        <AuthProvider>
+        <AuthProvider client={authClient}>
           <RouterProvider router={router} />
         </AuthProvider>
       </ThemeProvider>
     </StrictMode>
   )
-})
+}
+
+void start()

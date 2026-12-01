@@ -2,6 +2,7 @@ import { render } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { createMemoryRouter, RouterProvider } from "react-router"
 
+import { createMockAuthClient } from "@/features/auth/auth-client"
 import { AuthProvider } from "@/features/auth/auth-provider"
 import { db, DEMO_USER, persist } from "@/mocks/db"
 import { routes } from "@/router"
@@ -18,7 +19,7 @@ export function renderApp(url = "/") {
   const router = createMemoryRouter(routes, { initialEntries: [url] })
   const user = userEvent.setup()
   const utils = render(
-    <AuthProvider>
+    <AuthProvider client={createMockAuthClient()}>
       <RouterProvider router={router} />
     </AuthProvider>
   )

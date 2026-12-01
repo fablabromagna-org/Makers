@@ -14,34 +14,45 @@ export type SignInOptions = {
 /**
  * Talks to the identity provider. Every client signs in on Microsoft's
  * hosted page (see docs/auth-entra-external-id-plan.md), so the app never
- * handles credentials: it only starts sign-in/sign-out and, with Entra,
- * will get access tokens for the API.
+ * handles credentials: it starts sign-in/sign-out and gets access tokens
+ * for the API.
  */
 export type AuthClient = {
+  /**
+   * Runs once before the app renders. After a sign-in redirect it returns
+   * the (validated) original URL to go back to, otherwise null.
+   */
+  initialize: () => Promise<string | null>
   /**
    * Starts sign-in. The Entra client leaves the page (redirect) and comes
    * back to `returnTo`; the mock resolves once the session exists.
    */
   signIn: (options: SignInOptions) => Promise<void>
   signOut: () => Promise<void>
+  /** Bearer token for the Makers API, or null (mock: cookie session). */
+  getAccessToken: () => Promise<string | null>
 }
 
 /** Simulates the hosted page with the mock API: no credentials asked. */
 export function createMockAuthClient(): AuthClient {
   return {
+    initialize: async () => null,
     signIn: async ({ provider, signUp = false }) => {
       await api.auth.mockSignIn({ provider: provider ?? "email", signUp })
     },
     signOut: async () => {
       await api.auth.logout()
     },
+    getAccessToken: async () => null,
   }
 }
 
-export function createAuthClient(config: AppConfig): AuthClient {
+/** The client selected by VITE_AUTH_PROVIDER; MSAL loads only for Entra. */
+export async function createAuthClient(config: AppConfig): Promise<AuthClient> {
   if (config.auth.provider === "entra") {
-    // Next step of the plan (Phase 2): MSAL loginRedirect / logoutRedirect.
-    throw new Error("The Entra auth client is not implemented yet.")
+    const { createEntraAuthClient } =
+      await import("@/features/auth/entra-auth-client")
+    return createEntraAuthClient(config.auth)
   }
   return createMockAuthClient()
 }

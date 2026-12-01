@@ -4,15 +4,16 @@ import { RouterProvider } from "react-router"
 
 import "./index.css"
 import { ThemeProvider } from "@/components/theme-provider.tsx"
+import { config } from "@/config"
 import { AuthProvider } from "@/features/auth/auth-provider"
 import { router } from "@/router"
 
 /**
  * The backend is not ready yet: every /api call is answered by MSW mocks
- * (src/mocks). Set VITE_API_MOCKS=false to hit a real backend instead.
+ * (src/mocks). Set VITE_API_MOCKS=false to hit the real backend instead.
  */
 async function enableMocking() {
-  if (import.meta.env.VITE_API_MOCKS === "false") return
+  if (!config.useMocks) return
   try {
     const { startMocking } = await import("@/mocks/browser")
     await startMocking()

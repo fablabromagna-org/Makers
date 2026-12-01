@@ -593,10 +593,9 @@ FodyWeavers.xsd
 
 # End of https://www.toptal.com/developers/gitignore/api/react,macos,windows,linux,notepadpp,visualstudio,visualstudiocode,jetbrains+all,web
 ### Project ###
-# Environment variables (secrets) — commit a .env.example instead
-.env
-.env.*
-!.env.example
+# Environment files: .env, .env.<mode> hold public build config and ARE
+# committed (frontend config is never secret). Personal overrides go in
+# .env.local / .env.<mode>.local, ignored by the "*.local" rule below.
 
 # Build output
 dist/

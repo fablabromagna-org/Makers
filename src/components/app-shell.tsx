@@ -24,7 +24,7 @@ function initials(firstName: string, lastName: string) {
 /** Layout for signed-in pages: top bar with the user menu. */
 export function AppShell() {
   const { t } = useTranslation()
-  const { user, logout } = useAuth()
+  const { user, signOut } = useAuth()
 
   return (
     <div className="flex min-h-svh flex-col">
@@ -69,7 +69,7 @@ export function AppShell() {
                   </DropdownMenuGroup>
                   <DropdownMenuSeparator />
                   <DropdownMenuGroup>
-                    <DropdownMenuItem onClick={() => void logout()}>
+                    <DropdownMenuItem onClick={() => void signOut()}>
                       <RiLogoutBoxRLine />
                       {t("shell.signOut")}
                     </DropdownMenuItem>

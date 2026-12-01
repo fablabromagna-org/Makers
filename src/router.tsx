@@ -2,19 +2,16 @@ import { createBrowserRouter, type RouteObject } from "react-router"
 
 import { AppShell } from "@/components/app-shell"
 import { LoginPage } from "@/features/auth/login-page"
-import { RegisterPage } from "@/features/auth/register-page"
 import { GuestOnly, RequireAuth } from "@/features/auth/route-guards"
 import { DashboardPage } from "@/features/dashboard/dashboard-page"
 import { NotFoundPage } from "@/features/not-found/not-found-page"
 
 export const routes: RouteObject[] = [
   {
-    // Public pages (only for signed-out users).
+    // Public page (only for signed-out users). Sign-up has no page of its
+    // own: "Crea account" opens the hosted sign-up screen.
     element: <GuestOnly />,
-    children: [
-      { path: "/login", element: <LoginPage /> },
-      { path: "/register", element: <RegisterPage /> },
-    ],
+    children: [{ path: "/login", element: <LoginPage /> }],
   },
   {
     // Everything else requires login, including unknown URLs, so that the

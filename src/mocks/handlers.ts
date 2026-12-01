@@ -4,9 +4,7 @@ import type {
   ApiErrorBody,
   CheckinCodeRequest,
   CheckinStatus,
-  LoginRequest,
-  OAuthProvider,
-  RegisterRequest,
+  MockSignInRequest,
 } from "@/lib/api-types"
 import {
   currentUser,
@@ -15,6 +13,7 @@ import {
   MOCK_CODES,
   persist,
   toPublicUser,
+  type MockUser,
 } from "@/mocks/db"
 
 /** Simulated network latency; skipped in tests to keep them fast. */
@@ -43,68 +42,47 @@ export const handlers = [
     return user ? HttpResponse.json(toPublicUser(user)) : unauthorized()
   }),
 
-  http.post("/api/v1/auth/login", async ({ request }) => {
-    await delay(500)
-    const { email, password } = (await request.json()) as LoginRequest
-    const user = db.users.find(
-      (u) => u.email.toLowerCase() === email?.trim().toLowerCase()
-    )
-    if (!user || user.password !== password) {
-      return error(401, "invalid_credentials", "Email o password non corretti.")
-    }
-    db.sessionUserId = user.id
-    persist()
-    return HttpResponse.json(toPublicUser(user))
-  }),
-
-  http.post("/api/v1/auth/register", async ({ request }) => {
+  // MOCK ONLY: stands in for Microsoft's hosted sign-in page. Signing in
+  // (any provider) uses the demo user; signing up creates a new member who
+  // still has to accept the privacy policy.
+  http.post("/api/v1/auth/mock-sign-in", async ({ request }) => {
     await delay(600)
-    const body = (await request.json()) as RegisterRequest
-    if (body.privacyPolicyAccepted !== true) {
-      return error(
-        422,
-        "privacy_policy_required",
-        "Per registrarti devi accettare l'informativa sulla privacy."
-      )
-    }
-    const email = body.email?.trim().toLowerCase()
-    if (db.users.some((u) => u.email.toLowerCase() === email)) {
-      return error(
-        409,
-        "email_taken",
-        "Esiste già un account con questa email."
-      )
-    }
-    const user = {
-      id: crypto.randomUUID(),
-      firstName: body.firstName.trim(),
-      lastName: body.lastName.trim(),
-      email,
-      password: body.password,
-      privacyPolicyAcceptedAt: new Date().toISOString(),
-    }
-    db.users.push(user)
-    db.sessionUserId = user.id
-    persist()
-    return HttpResponse.json(toPublicUser(user), { status: 201 })
-  }),
-
-  // Social login is simulated by signing in as the demo user.
-  http.post<{ provider: OAuthProvider }>(
-    "/api/v1/auth/oauth/:provider",
-    async () => {
-      await delay(700)
+    const { signUp } = (await request.json()) as MockSignInRequest
+    if (!signUp) {
       db.sessionUserId = DEMO_USER.id
       persist()
-      return HttpResponse.json(toPublicUser(DEMO_USER))
+      return HttpResponse.json(toPublicUser(currentUser()!))
     }
-  ),
+    const number = db.users.length
+    const member: MockUser = {
+      id: crypto.randomUUID(),
+      firstName: "Nuovo",
+      lastName: `Maker ${number}`,
+      email: `maker${number}@makers.test`,
+      privacyPolicyAcceptedAt: null,
+    }
+    db.users.push(member)
+    db.sessionUserId = member.id
+    persist()
+    return HttpResponse.json(toPublicUser(member), { status: 201 })
+  }),
 
+  // MOCK ONLY: with Entra, sign-out is MSAL's logoutRedirect.
   http.post("/api/v1/auth/logout", async () => {
     await delay(200)
     db.sessionUserId = null
     persist()
     return new HttpResponse(null, { status: 204 })
+  }),
+
+  // ---------- Member ----------
+  http.post("/api/v1/me/privacy-consent", async () => {
+    await delay(300)
+    const user = currentUser()
+    if (!user) return unauthorized()
+    user.privacyPolicyAcceptedAt = new Date().toISOString()
+    persist()
+    return HttpResponse.json(toPublicUser(user))
   }),
 
   // ---------- Check-in ----------

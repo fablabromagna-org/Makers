@@ -1,103 +1,71 @@
 import { RiErrorWarningLine } from "@remixicon/react"
 import { useTranslation } from "react-i18next"
-import { Link, useSearchParams } from "react-router"
+import { useSearchParams } from "react-router"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-  FieldSeparator,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { FieldSeparator } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { AuthLayout } from "@/features/auth/auth-layout"
 import { useAuth } from "@/features/auth/auth-provider"
-import { REDIRECT_PARAM, withRedirect } from "@/features/auth/redirect"
+import { REDIRECT_PARAM, safeRedirect } from "@/features/auth/redirect"
 import { SocialLoginButtons } from "@/features/auth/social-login-buttons"
 import { useAuthAction } from "@/features/auth/use-auth-action"
 import type { OAuthProvider } from "@/lib/api-types"
 
+/**
+ * Entry point for signed-out users. Credentials are typed only on
+ * Microsoft's hosted page: every button starts that flow.
+ */
 export function LoginPage() {
   const { t } = useTranslation()
-  const { login, loginWithProvider } = useAuth()
+  const { signIn } = useAuth()
   const [searchParams] = useSearchParams()
   const { pending, error, run } = useAuthAction()
-
-  const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    void run("form", () =>
-      login({
-        email: String(form.get("email")),
-        password: String(form.get("password")),
-      })
-    )
-  }
+  const returnTo = safeRedirect(searchParams.get(REDIRECT_PARAM))
 
   const onProvider = (provider: OAuthProvider) =>
-    void run(provider, () => loginWithProvider(provider))
+    void run(provider, () => signIn({ provider, returnTo }))
 
   return (
     <AuthLayout>
-      <form onSubmit={onSubmit}>
-        <FieldGroup>
-          {error && (
-            <Alert variant="destructive">
-              <RiErrorWarningLine />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-          <Field>
-            <FieldLabel htmlFor="email" className="sr-only">
-              {t("auth.email")}
-            </FieldLabel>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              placeholder={t("auth.email")}
-              autoComplete="email"
-              required
-              aria-invalid={!!error || undefined}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="password" className="sr-only">
-              {t("auth.password")}
-            </FieldLabel>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              placeholder={t("auth.password")}
-              autoComplete="current-password"
-              required
-              aria-invalid={!!error || undefined}
-            />
-          </Field>
-          <Button type="submit" size="lg" disabled={pending !== null}>
-            {pending === "form" && <Spinner data-icon="inline-start" />}
+      <div className="flex flex-col gap-4">
+        {error && (
+          <Alert variant="destructive">
+            <RiErrorWarningLine />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        <div className="flex flex-col gap-2">
+          <Button
+            size="lg"
+            disabled={pending !== null}
+            onClick={() => void run("signIn", () => signIn({ returnTo }))}
+          >
+            {pending === "signIn" && <Spinner data-icon="inline-start" />}
             {t("auth.signIn")}
           </Button>
-          <FieldSeparator>{t("common.or")}</FieldSeparator>
-          <SocialLoginButtons
-            pendingProvider={pending === "form" ? null : pending}
+          <Button
+            variant="secondary"
+            size="lg"
             disabled={pending !== null}
-            onSelect={onProvider}
-          />
-          <p className="text-center text-sm text-muted-foreground">
-            {t("auth.noAccount")}{" "}
-            <Link
-              to={withRedirect("/register", searchParams.get(REDIRECT_PARAM))}
-              className="font-medium text-foreground underline-offset-4 hover:underline"
-            >
-              {t("auth.signUp")}
-            </Link>
-          </p>
-        </FieldGroup>
-      </form>
+            onClick={() =>
+              void run("signUp", () => signIn({ signUp: true, returnTo }))
+            }
+          >
+            {pending === "signUp" && <Spinner data-icon="inline-start" />}
+            {t("auth.createAccount")}
+          </Button>
+        </div>
+        <FieldSeparator>{t("common.or")}</FieldSeparator>
+        <SocialLoginButtons
+          pendingProvider={
+            pending === "google" || pending === "apple" ? pending : null
+          }
+          disabled={pending !== null}
+          onSelect={onProvider}
+        />
+      </div>
     </AuthLayout>
   )
 }

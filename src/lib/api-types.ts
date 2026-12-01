@@ -6,6 +6,11 @@ export type User = {
   firstName: string
   lastName: string
   email: string
+  /**
+   * True until the member accepts the current privacy policy: every client
+   * shows the consent screen first (POST /api/v1/me/privacy-consent).
+   */
+  privacyConsentRequired: boolean
 }
 
 export type Makerspace = {
@@ -24,18 +29,18 @@ export type Checkin = {
 export type CheckinStatus =
   { active: false; checkin: null } | { active: true; checkin: Checkin }
 
-export type LoginRequest = { email: string; password: string }
-
-export type RegisterRequest = {
-  firstName: string
-  lastName: string
-  email: string
-  password: string
-  /** Must be true: the user ticked the privacy policy checkbox. */
-  privacyPolicyAccepted: true
-}
-
 export type OAuthProvider = "google" | "apple"
+
+/**
+ * MOCK ONLY: POST /api/v1/auth/mock-sign-in stands in for Microsoft's hosted
+ * sign-in page. The real backend has no sign-in endpoints (see
+ * docs/auth-entra-external-id-plan.md).
+ */
+export type MockSignInRequest = {
+  provider: "email" | OAuthProvider
+  /** Simulates "Crea account": creates a new member without consent. */
+  signUp: boolean
+}
 
 /** Body for POST /api/v1/checkin and POST /api/v1/checkin/checkout. */
 export type CheckinCodeRequest = {

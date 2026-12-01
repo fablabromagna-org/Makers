@@ -4,27 +4,25 @@ export const en: Messages = {
   common: {
     or: "or",
     cancel: "Cancel",
+    loading: "Loading…",
   },
   language: {
     label: "Language",
   },
   auth: {
-    email: "Email",
-    password: "Password",
     signIn: "Sign in",
-    noAccount: "Don't have an account?",
-    signUp: "Sign up",
-    firstName: "First name",
-    lastName: "Last name",
-    newPasswordPlaceholder: "Password (at least {{min}} characters)",
     createAccount: "Create account",
-    haveAccount: "Already have an account?",
     continueWith: "Continue with {{provider}}",
-    privacyConsent:
-      "I have read and accept the <policy>privacy policy</policy>.",
     socialPrivacyNotice:
       "By signing in with Google or Apple you accept the <policy>privacy policy</policy>.",
-    privacyRequired: "You must accept the privacy policy to sign up.",
+  },
+  consent: {
+    title: "Privacy policy",
+    description:
+      "To use Makers you must accept the FabLab Romagna privacy policy.",
+    accept: "I have read and accept the <policy>privacy policy</policy>.",
+    required: "You must accept the privacy policy to continue.",
+    continue: "Continue",
   },
   shell: {
     userMenu: "User menu",
@@ -67,9 +65,6 @@ export const en: Messages = {
   },
   apiErrors: {
     unauthorized: "Your session has expired. Sign in again.",
-    invalid_credentials: "Incorrect email or password.",
-    email_taken: "An account with this email already exists.",
-    privacy_policy_required: "You must accept the privacy policy to sign up.",
     invalid_code_format: "The code must have 6 digits.",
     invalid_code: "Invalid or expired code. Check the screen and try again.",
     wrong_makerspace:

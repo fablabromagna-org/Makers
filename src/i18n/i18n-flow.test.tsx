@@ -29,38 +29,50 @@ describe("language", () => {
     expect(
       await screen.findByRole("button", { name: "Sign in" })
     ).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Sign up" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Create account" })
+    ).toBeInTheDocument()
     expect(document.documentElement.lang).toBe("en")
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("en")
   })
 
   it("translates API errors from their code", async () => {
-    const { user } = renderApp("/login")
+    signInAsDemoUser()
+    const { user } = renderApp("/")
     await switchToEnglish(user)
 
-    await user.type(await screen.findByLabelText("Email"), DEMO_USER.email)
-    await user.type(screen.getByLabelText("Password"), "wrong-password")
-    await user.click(screen.getByRole("button", { name: "Sign in" }))
+    await user.click(await screen.findByRole("button", { name: "I'm here!" }))
+    await waitFor(() =>
+      expect(screen.getByRole("dialog", { name: "Check in" })).toBeVisible()
+    )
+    await user.keyboard("999999")
 
     expect(
-      await screen.findByText("Incorrect email or password.")
+      await screen.findByText(
+        "Invalid or expired code. Check the screen and try again."
+      )
     ).toBeInTheDocument()
   })
 
-  it("translates the privacy policy consent on the register page", async () => {
-    const { user } = renderApp("/register")
+  it("translates the login page and the privacy consent screen", async () => {
+    const { user } = renderApp("/login")
     await switchToEnglish(user)
 
     expect(
-      await screen.findByRole("checkbox", {
-        name: "I have read and accept the privacy policy.",
-      })
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText(/^By signing in with Google or Apple/)
+      await screen.findByText(/^By signing in with Google or Apple/)
     ).toHaveTextContent(
       "By signing in with Google or Apple you accept the privacy policy."
     )
+    await user.click(screen.getByRole("button", { name: "Create account" }))
+
+    expect(
+      await screen.findByRole("heading", { name: "Privacy policy" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("checkbox", {
+        name: "I have read and accept the privacy policy.",
+      })
+    ).toBeInTheDocument()
     for (const link of screen.getAllByRole("link", {
       name: "privacy policy",
     })) {

@@ -1,13 +1,12 @@
 // In-memory mock database, persisted to localStorage so sessions and
 // check-ins survive page reloads during development.
-// Passwords are stored in plain text: this is fake data, never real users.
+// Credentials live in Entra (hosted sign-in page), so members have none here.
 
 import type { Checkin, Makerspace, User } from "@/lib/api-types"
 
-type MockUser = User & {
-  password: string
+export type MockUser = Omit<User, "privacyConsentRequired"> & {
   /** ISO timestamp of the privacy policy consent (GDPR record). */
-  privacyPolicyAcceptedAt?: string
+  privacyPolicyAcceptedAt: string | null
 }
 
 type MockDb = {
@@ -25,7 +24,7 @@ export const DEMO_USER: MockUser = {
   firstName: "Mario",
   lastName: "Rossi",
   email: "demo@makers.test",
-  password: "makers123",
+  privacyPolicyAcceptedAt: "2026-11-30T09:00:00.000Z",
 }
 
 /**
@@ -38,7 +37,7 @@ export const MOCK_CODES: Record<string, Makerspace> = {
 }
 
 function initialDb(): MockDb {
-  return { users: [DEMO_USER], sessionUserId: null, checkins: {} }
+  return { users: [{ ...DEMO_USER }], sessionUserId: null, checkins: {} }
 }
 
 function load(): MockDb {
@@ -72,8 +71,14 @@ export function persist() {
 }
 
 export function toPublicUser(user: MockUser): User {
-  const { id, firstName, lastName, email } = user
-  return { id, firstName, lastName, email }
+  const { id, firstName, lastName, email, privacyPolicyAcceptedAt } = user
+  return {
+    id,
+    firstName,
+    lastName,
+    email,
+    privacyConsentRequired: privacyPolicyAcceptedAt === null,
+  }
 }
 
 export function currentUser(): MockUser | undefined {

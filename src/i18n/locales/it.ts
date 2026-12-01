@@ -3,28 +3,25 @@ export const it = {
   common: {
     or: "oppure",
     cancel: "Annulla",
+    loading: "Caricamento…",
   },
   language: {
     label: "Lingua",
   },
   auth: {
-    email: "Email",
-    password: "Password",
     signIn: "Accedi",
-    noAccount: "Non hai un account?",
-    signUp: "Registrati",
-    firstName: "Nome",
-    lastName: "Cognome",
-    newPasswordPlaceholder: "Password (almeno {{min}} caratteri)",
     createAccount: "Crea account",
-    haveAccount: "Hai già un account?",
     continueWith: "Continua con {{provider}}",
-    privacyConsent:
-      "Ho letto e accetto l'<policy>informativa sulla privacy</policy>.",
     socialPrivacyNotice:
       "Accedendo con Google o Apple accetti l'<policy>informativa sulla privacy</policy>.",
-    privacyRequired:
-      "Per registrarti devi accettare l'informativa sulla privacy.",
+  },
+  consent: {
+    title: "Informativa sulla privacy",
+    description:
+      "Per usare Makers devi accettare l'informativa sulla privacy di FabLab Romagna.",
+    accept: "Ho letto e accetto l'<policy>informativa sulla privacy</policy>.",
+    required: "Per continuare devi accettare l'informativa sulla privacy.",
+    continue: "Continua",
   },
   shell: {
     userMenu: "Menu utente",
@@ -72,10 +69,6 @@ export const it = {
   /** Keyed by the `error` code returned by the API. */
   apiErrors: {
     unauthorized: "Sessione scaduta. Accedi di nuovo.",
-    invalid_credentials: "Email o password non corretti.",
-    email_taken: "Esiste già un account con questa email.",
-    privacy_policy_required:
-      "Per registrarti devi accettare l'informativa sulla privacy.",
     invalid_code_format: "Il codice deve avere 6 cifre.",
     invalid_code:
       "Codice non valido o scaduto. Controlla lo schermo e riprova.",

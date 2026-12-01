@@ -4,22 +4,23 @@ import { useTranslation } from "react-i18next"
 import { describeError } from "@/i18n/errors"
 import type { OAuthProvider } from "@/lib/api-types"
 
-/** Tracks the pending action and error message shared by the auth forms. */
+export type AuthActionKind = "signIn" | "signUp" | "consent" | OAuthProvider
+
+/** Tracks the pending action and error message shared by the auth screens. */
 export function useAuthAction() {
-  const [pending, setPending] = React.useState<"form" | OAuthProvider | null>(
-    null
-  )
+  const [pending, setPending] = React.useState<AuthActionKind | null>(null)
   const { t } = useTranslation()
   // Keep the raw error so the message follows language changes.
   const [error, setError] = React.useState<unknown>(null)
 
   const run = React.useCallback(
-    async (kind: "form" | OAuthProvider, action: () => Promise<void>) => {
+    async (kind: AuthActionKind, action: () => Promise<void>) => {
       setPending(kind)
       setError(null)
       try {
-        // On success the GuestOnly guard redirects to the original URL.
+        // On success the route guards take the user to the original URL.
         await action()
+        setPending(null)
       } catch (err) {
         setError(err)
         setPending(null)

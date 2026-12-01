@@ -1,9 +1,7 @@
 import type {
   ApiErrorBody,
   CheckinStatus,
-  LoginRequest,
-  OAuthProvider,
-  RegisterRequest,
+  MockSignInRequest,
   User,
 } from "@/lib/api-types"
 
@@ -58,14 +56,14 @@ const post = <T>(path: string, data?: unknown) =>
 export const api = {
   auth: {
     me: () => request<User>("/api/v1/auth/me"),
-    login: (data: LoginRequest) => post<User>("/api/v1/auth/login", data),
-    register: (data: RegisterRequest) =>
-      post<User>("/api/v1/auth/register", data),
-    // With the real backend this will likely become a redirect to the
-    // provider's consent screen; the mock signs the user in directly.
-    oauth: (provider: OAuthProvider) =>
-      post<User>(`/api/v1/auth/oauth/${provider}`),
+    /** Mock only, see MockSignInRequest. */
+    mockSignIn: (data: MockSignInRequest) =>
+      post<User>("/api/v1/auth/mock-sign-in", data),
+    /** Mock only: with Entra, sign-out is MSAL's logoutRedirect. */
     logout: () => post<void>("/api/v1/auth/logout"),
+  },
+  me: {
+    acceptPrivacyPolicy: () => post<User>("/api/v1/me/privacy-consent"),
   },
   checkin: {
     status: () => request<CheckinStatus>("/api/v1/checkin"),

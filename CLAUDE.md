@@ -82,10 +82,10 @@ Dark mode follows the system; press `d` to toggle it (from the shadcn template's
 ## Product rules
 
 - **Every page requires login** unless stated otherwise. Unknown URLs are also behind login (they show the 404 page once signed in).
-- **Always preserve the original URL** when redirecting to login: guards send users to `/login?redirect=<path+query+hash>`, the login/register links carry the param along, and after sign-in users land back on the original URL. Only same-origin relative paths are accepted (`safeRedirect` in `src/features/auth/redirect.ts`) to avoid open redirects.
-- Sign-in methods: email + password registration (first name, last name, email, password), Google account, Apple ID.
-- **Privacy policy** (https://fablabromagna.org/trasparenza, always opened in a new tab): email registration requires ticking "Ho letto e accetto l'informativa sulla privacy."; the API rejects sign-ups without consent and records when it was given. Google/Apple users accept it through the notice under the social buttons (login and register pages), so they don't tick the checkbox.
-- **Forms use placeholders, not visible labels.** Keep a `FieldLabel` with `className="sr-only"` on every field so it still has an accessible name (tests query fields by label).
+- **Always preserve the original URL** when redirecting to login: guards send users to `/login?redirect=<path+query+hash>`, the sign-in buttons pass it as `returnTo` (MSAL `state` with Entra), and after sign-in users land back on the original URL. Only same-origin relative paths are accepted (`safeRedirect` in `src/features/auth/redirect.ts`) to avoid open redirects.
+- **Credentials are typed only on Microsoft's hosted page** (Entra External ID), on every client. The app never shows email/password forms: `/login` has only buttons ("Accedi", "Crea account", "Continua con Google/Apple") that call `signIn()` of the `AuthClient` (`src/features/auth/auth-client.ts`; mock today, Entra next). Sign-up has no page of its own. Methods: email + password (sign-up collects first name, last name, email, password), Google, Apple.
+- **Privacy policy** (https://fablabromagna.org/trasparenza, always opened in a new tab): while `user.privacyConsentRequired` is true, `RequireAuth` shows the consent screen instead of any page (same URL), with the required checkbox "Ho letto e accetto l'informativa sulla privacy."; accepting calls `POST /api/v1/me/privacy-consent`, which records the date. This covers every sign-in method. The login page also shows the notice under the Google/Apple buttons.
+- **Form fields use placeholders, not visible labels.** Keep a `FieldLabel` with `className="sr-only"` on every field so it still has an accessible name (tests query fields by label).
 - **All API calls are mocked** until the backend is ready. Never call a real backend unless asked; add or update the matching MSW handler whenever you add an endpoint.
 
 ## Project structure
@@ -93,15 +93,15 @@ Dark mode follows the system; press `d` to toggle it (from the shadcn template's
 ```
 src/
   main.tsx                   # starts mocks, then renders providers + router
-  router.tsx                 # routes: GuestOnly (login/register) and RequireAuth (everything else)
-  lib/api.ts                 # fetch wrapper + typed API client (`api.auth.*`, `api.checkin.*`)
+  router.tsx                 # routes: GuestOnly (login) and RequireAuth (everything else, consent screen first)
+  lib/api.ts                 # fetch wrapper + typed API client (`api.auth.*`, `api.me.*`, `api.checkin.*`)
   lib/api-types.ts           # API contract shared with the mocks
   mocks/                     # MSW handlers + in-memory mock DB (persisted in localStorage)
   components/ui/             # shadcn components (generated; edit with care)
   components/app-shell.tsx   # signed-in layout: top bar + user menu
   i18n/                      # i18next setup, language detection, locales/it.ts + locales/en.ts, API error messages
   components/language-switcher.tsx  # IT/EN menu (auth pages and top bar)
-  features/auth/             # auth context, route guards, redirect helpers, login/register pages, privacy link
+  features/auth/             # AuthClient (mock/Entra), auth context, route guards, redirect helpers, login page, privacy consent screen and link
   features/checkin/          # check-in card, 6-digit code dialog, status polling, live timer
   features/dashboard/        # home page
   assets/fablab-romagna-logo.svg  # PLACEHOLDER logo, replace with the official one
@@ -113,18 +113,17 @@ MSW intercepts `/api/v1/*` in the browser (`src/mocks/handlers.ts`). It uses a s
 
 | Method | Endpoint | Notes |
 |---|---|---|
-| GET | `/api/v1/auth/me` | Current user, `401` if signed out |
-| POST | `/api/v1/auth/login` | `{ email, password }` |
-| POST | `/api/v1/auth/register` | `{ firstName, lastName, email, password, privacyPolicyAccepted: true }`, `409` if email taken, `422 privacy_policy_required` without consent |
-| POST | `/api/v1/auth/oauth/:provider` | `google` \| `apple`; mock signs in as the demo user (real flow will likely be a redirect) |
-| POST | `/api/v1/auth/logout` | `204` |
+| GET | `/api/v1/auth/me` | Current user `{ id, firstName, lastName, email, privacyConsentRequired }`, `401` if signed out |
+| POST | `/api/v1/me/privacy-consent` | Records the privacy policy consent, returns the user |
+| POST | `/api/v1/auth/mock-sign-in` | **Mock only**, stands in for the hosted page: `{ provider: "email" \| "google" \| "apple", signUp }`; sign-in → demo user, sign-up → new member who must accept the policy |
+| POST | `/api/v1/auth/logout` | **Mock only** (Entra: MSAL logout), `204` |
 | GET | `/api/v1/checkin` | `{ active, checkin: { id, startedAt, makerspace } \| null }` |
 | POST | `/api/v1/checkin` | `{ code }` (6 digits, no dash) → starts check-in; `422` invalid code |
 | POST | `/api/v1/checkin/checkout` | `{ code }` → ends check-in; `422 wrong_makerspace` if the code is for another makerspace |
 
 Errors use `{ error: <code>, message: <fallback message> }`. The UI shows the translation of `error` from `apiErrors` in the locales (add one for every new code) and falls back to `message` only for unknown codes. Session is assumed to be a cookie (`credentials: "include"`).
 
-**Test data (mock only):** user `demo@makers.test` / `makers123`. On-screen codes: `123-456` → "Makerspace Demo", `654-321` → "Laboratorio di prova".
+**Test data (mock only):** any sign-in button signs in as Mario Rossi (`demo@makers.test`, consent already given); "Crea account" creates a new member and shows the consent screen. On-screen codes: `123-456` → "Makerspace Demo", `654-321` → "Laboratorio di prova".
 
 ## Commits: Conventional Commits (required)
 
@@ -208,23 +207,22 @@ _Last updated: 2026-12-01_
 ### Done
 
 - Scaffolded Vite + React + TypeScript app with shadcn/ui preset `b5H6FE`, React Router and MSW.
-- Auth: login page (logo + "Makers" title, email/password, Google, Apple), registration page, auth context, `RequireAuth` / `GuestOnly` guards with original-URL redirect (open-redirect safe).
+- Auth: buttons-only login page (logo + "Makers", Accedi, Crea account, Google, Apple) for the hosted sign-in page, `AuthClient` abstraction with a mock implementation, auth context, `RequireAuth` / `GuestOnly` guards with original-URL redirect (open-redirect safe).
 - Dashboard: greets the user; check-in card with "Sono presente!" → dialog with 6 digit boxes and a fake dash (`123-456`), server-side validation (mocked), polling `GET /api/v1/checkin` every 5 s and when the dialog closes, live elapsed counter with start date/time and makerspace, "Termina presenza" asking the code again.
 - Top bar with user menu (sign out) and a 404 page behind login.
 - Typed, validated configuration (`src/config.ts`) with committed `.env` files and `.env.example`.
 - Switched to shadcn preset `b4H6FE` (red theme, Roboto, Remix icons); app icons migrated from Lucide.
-- Privacy policy: required checkbox for email registration, notice with link under the Google/Apple buttons; the mock stores the consent timestamp.
+- Privacy policy: one-time consent screen for every member (checkbox, recorded by `POST /api/v1/me/privacy-consent`), notice with link under the Google/Apple buttons.
 - i18n with i18next: Italian (default) and English, language picked from the user's choice or the browser, switcher on auth pages and in the top bar, dates and API errors translated.
-- Forms use placeholders with screen-reader-only labels.
 - CI pipeline on GitHub Actions (format, lint, typecheck, tests, build).
 - CodeQL switched to the extended query suite (JS/TS + Actions); Dependabot version updates for pnpm and GitHub Actions.
 - Test suite (Vitest + Testing Library + MSW): redirect helpers, elapsed timer, full auth flow (guards, redirect round-trip, login, Google/Apple, registration, logout) and check-in card (code dialog, validation errors, polling every 5 s, refresh on close, check-out). TDD is now mandatory.
-- Verified in the browser: redirect round-trip, wrong password, register, wrong/valid code, polling, check-out, mobile and dark mode.
+- Verified in the browser: redirect round-trip, sign-up with the consent screen, wrong/valid code, polling, check-out, IT/EN, mobile and dark mode.
 
 ### Next / open points
 
 - **Logo:** replace the placeholder `src/assets/fablab-romagna-logo.svg` (and `public/favicon.svg`) with the official FabLab Romagna logo.
 - Backend contract is a proposal: align endpoint paths, payloads and error codes with the backend team, then switch off mocks.
-- Auth is simulated. Real auth: Microsoft Entra External ID, see [docs/auth-entra-external-id-plan.md](docs/auth-entra-external-id-plan.md). **Decided 2026-12-01: Microsoft's hosted sign-in page (redirect) for everything** (email + password, Google, Apple); no native auth. Our login page becomes buttons only, the register form and its privacy checkbox go away, and privacy consent moves to a one-time in-app consent screen recorded by the API. The external tenant has been created (2026-11-30); next is Phase 1 (app registrations, user flow, branding).
+- Auth is simulated. Real auth: Microsoft Entra External ID, see [docs/auth-entra-external-id-plan.md](docs/auth-entra-external-id-plan.md). **Decided 2026-12-01: Microsoft's hosted sign-in page (redirect) for everything** (email + password, Google, Apple); no native auth. The buttons-only login page, the consent screen and the mock `AuthClient` are done; next is `EntraAuthClient` (MSAL redirect, `returnTo` in `state`, bearer token in `api.ts`, `ui_locales`), which needs the tenant values. The external tenant has been created (2026-11-30); next is Phase 1 (app registrations, user flow, branding).
 - No deployment pipeline yet (only CI); decide where the app will be hosted.
 - The production bundle is a single chunk > 500 kB; add route-level code splitting when more pages arrive.

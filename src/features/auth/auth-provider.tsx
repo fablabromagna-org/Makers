@@ -1,12 +1,12 @@
 import * as React from "react"
 
+import { config } from "@/config"
+import {
+  createAuthClient,
+  type SignInOptions,
+} from "@/features/auth/auth-client"
 import { api, ApiError } from "@/lib/api"
-import type {
-  LoginRequest,
-  OAuthProvider,
-  RegisterRequest,
-  User,
-} from "@/lib/api-types"
+import type { User } from "@/lib/api-types"
 
 type AuthState =
   | { status: "loading"; user: null }
@@ -14,15 +14,16 @@ type AuthState =
   | { status: "anonymous"; user: null }
 
 type AuthContextValue = AuthState & {
-  login: (data: LoginRequest) => Promise<void>
-  register: (data: RegisterRequest) => Promise<void>
-  loginWithProvider: (provider: OAuthProvider) => Promise<void>
-  logout: () => Promise<void>
+  signIn: (options: SignInOptions) => Promise<void>
+  signOut: () => Promise<void>
+  acceptPrivacyPolicy: () => Promise<void>
 }
 
 const AuthContext = React.createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  // Selected by VITE_AUTH_PROVIDER (mock or Entra).
+  const [client] = React.useState(() => createAuthClient(config))
   const [state, setState] = React.useState<AuthState>({
     status: "loading",
     user: null,
@@ -51,16 +52,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const signedIn = (user: User) => setState({ status: "authenticated", user })
     return {
       ...state,
-      login: async (data) => signedIn(await api.auth.login(data)),
-      register: async (data) => signedIn(await api.auth.register(data)),
-      loginWithProvider: async (provider) =>
-        signedIn(await api.auth.oauth(provider)),
-      logout: async () => {
-        await api.auth.logout()
+      signIn: async (options) => {
+        await client.signIn(options)
+        signedIn(await api.auth.me())
+      },
+      signOut: async () => {
+        await client.signOut()
         setState({ status: "anonymous", user: null })
       },
+      acceptPrivacyPolicy: async () =>
+        signedIn(await api.me.acceptPrivacyPolicy()),
     }
-  }, [state])
+  }, [state, client])
 
   return <AuthContext value={value}>{children}</AuthContext>
 }

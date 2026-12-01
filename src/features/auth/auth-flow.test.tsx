@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
-import { db, DEMO_USER } from "@/mocks/db"
+import { db, DEMO_USER, persist } from "@/mocks/db"
 import { renderApp, signInAsDemoUser } from "@/test/render-app"
 
 const ORIGINAL_URL = "/eventi?tab=prossimi#top"
@@ -9,13 +9,38 @@ const LOGIN_URL = "/login?redirect=%2Feventi%3Ftab%3Dprossimi%23top"
 const PRIVACY_POLICY_URL = "https://fablabromagna.org/trasparenza"
 const SOCIAL_NOTICE =
   "Accedendo con Google o Apple accetti l'informativa sulla privacy."
-const PRIVACY_REQUIRED =
-  "Per registrarti devi accettare l'informativa sulla privacy."
+const CONSENT_REQUIRED =
+  "Per continuare devi accettare l'informativa sulla privacy."
 
-const privacyCheckbox = () =>
+const consentCheckbox = () =>
   screen.getByRole("checkbox", {
     name: "Ho letto e accetto l'informativa sulla privacy.",
   })
+
+/** A signed-in member who has not accepted the privacy policy yet. */
+function signInWithoutConsent() {
+  db.users.push({
+    id: "user-new",
+    firstName: "Giulia",
+    lastName: "Bianchi",
+    email: "giulia@makers.test",
+    privacyPolicyAcceptedAt: null,
+  })
+  db.sessionUserId = "user-new"
+  persist()
+}
+
+function expectPrivacyLinks() {
+  const links = screen.getAllByRole("link", {
+    name: "informativa sulla privacy",
+  })
+  expect(links.length).toBeGreaterThan(0)
+  for (const link of links) {
+    expect(link).toHaveAttribute("href", PRIVACY_POLICY_URL)
+    expect(link).toHaveAttribute("target", "_blank")
+    expect(link).toHaveAttribute("rel", "noopener noreferrer")
+  }
+}
 
 describe("route protection", () => {
   it("sends signed-out users to login, preserving the full original URL", async () => {
@@ -53,31 +78,38 @@ describe("route protection", () => {
   })
 })
 
-describe("login", () => {
-  it("shows an error for wrong credentials", async () => {
-    const { user } = renderApp("/login")
+describe("login page", () => {
+  it("has only buttons: the hosted sign-in page collects the credentials", async () => {
+    renderApp("/login")
 
-    await user.type(await screen.findByLabelText("Email"), DEMO_USER.email)
-    await user.type(screen.getByLabelText("Password"), "sbagliata")
-    await user.click(screen.getByRole("button", { name: "Accedi" }))
+    await screen.findByRole("button", { name: "Accedi" })
+    for (const name of [
+      "Crea account",
+      "Continua con Google",
+      "Continua con Apple",
+    ]) {
+      expect(screen.getByRole("button", { name })).toBeInTheDocument()
+    }
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
+  })
+
+  it("tells users that Google and Apple sign-in accepts the privacy policy", async () => {
+    renderApp("/login")
 
     expect(
-      await screen.findByText("Email o password non corretti.")
-    ).toBeInTheDocument()
-    expect(screen.getByLabelText("Email")).toHaveAttribute(
-      "aria-invalid",
-      "true"
-    )
+      await screen.findByText(/^Accedendo con Google o Apple accetti/)
+    ).toHaveTextContent(SOCIAL_NOTICE)
+    expectPrivacyLinks()
   })
 
   it("signs in and returns to the original URL", async () => {
     const { user, currentUrl } = renderApp(ORIGINAL_URL)
 
-    await user.type(await screen.findByLabelText("Email"), DEMO_USER.email)
-    await user.type(screen.getByLabelText("Password"), DEMO_USER.password)
-    await user.click(screen.getByRole("button", { name: "Accedi" }))
+    await user.click(await screen.findByRole("button", { name: "Accedi" }))
 
     await waitFor(() => expect(currentUrl()).toBe(ORIGINAL_URL))
+    expect(await screen.findByText("Pagina non trovata")).toBeInTheDocument()
+    expect(db.sessionUserId).toBe(DEMO_USER.id)
   })
 
   it.each([
@@ -94,135 +126,85 @@ describe("login", () => {
       })
     ).toBeInTheDocument()
   })
-})
 
-describe("registration", () => {
-  it("keeps the redirect param when switching between login and register", async () => {
+  it("creates an account, asks for the privacy consent, then returns to the original URL", async () => {
     const { user, currentUrl } = renderApp(ORIGINAL_URL)
-
-    await user.click(await screen.findByRole("link", { name: "Registrati" }))
-    expect(currentUrl()).toBe(
-      "/register?redirect=%2Feventi%3Ftab%3Dprossimi%23top"
-    )
-
-    await user.click(screen.getByRole("link", { name: "Accedi" }))
-    expect(currentUrl()).toBe(LOGIN_URL)
-  })
-
-  it("creates the account and returns to the original URL", async () => {
-    const { user, currentUrl } = renderApp(ORIGINAL_URL)
-    await user.click(await screen.findByRole("link", { name: "Registrati" }))
-
-    await user.type(screen.getByLabelText("Nome"), "Giulia")
-    await user.type(screen.getByLabelText("Cognome"), "Bianchi")
-    await user.type(screen.getByLabelText("Email"), "giulia@makers.test")
-    await user.type(screen.getByLabelText("Password"), "testpass1")
-    await user.click(privacyCheckbox())
-    await user.click(screen.getByRole("button", { name: "Crea account" }))
-
-    await waitFor(() => expect(currentUrl()).toBe(ORIGINAL_URL))
-    expect(db.users.map((u) => u.email)).toContain("giulia@makers.test")
-  })
-
-  it("shows an error when the email is already registered", async () => {
-    const { user } = renderApp("/register")
-
-    await user.type(await screen.findByLabelText("Nome"), "Mario")
-    await user.type(screen.getByLabelText("Cognome"), "Rossi")
-    await user.type(screen.getByLabelText("Email"), DEMO_USER.email)
-    await user.type(screen.getByLabelText("Password"), "altrapass1")
-    await user.click(privacyCheckbox())
-    await user.click(screen.getByRole("button", { name: "Crea account" }))
-
-    expect(
-      await screen.findByText("Esiste già un account con questa email.")
-    ).toBeInTheDocument()
-  })
-})
-
-describe("form fields", () => {
-  it("use placeholders, keeping an accessible name", async () => {
-    const { user } = renderApp("/login")
-
-    expect(await screen.findByLabelText("Email")).toHaveAttribute(
-      "placeholder",
-      "Email"
-    )
-    expect(screen.getByLabelText("Password")).toHaveAttribute(
-      "placeholder",
-      "Password"
-    )
-
-    await user.click(screen.getByRole("link", { name: "Registrati" }))
-    expect(await screen.findByLabelText("Nome")).toHaveAttribute(
-      "placeholder",
-      "Nome"
-    )
-    expect(screen.getByLabelText("Cognome")).toHaveAttribute(
-      "placeholder",
-      "Cognome"
-    )
-    expect(screen.getByLabelText("Password")).toHaveAttribute(
-      "placeholder",
-      "Password (almeno 8 caratteri)"
-    )
-  })
-})
-
-describe("privacy policy consent", () => {
-  it.each(["/login", "/register"])(
-    "links the privacy policy in a new tab on %s",
-    async (url) => {
-      renderApp(url)
-
-      const links = await screen.findAllByRole("link", {
-        name: "informativa sulla privacy",
-      })
-      for (const link of links) {
-        expect(link).toHaveAttribute("href", PRIVACY_POLICY_URL)
-        expect(link).toHaveAttribute("target", "_blank")
-        expect(link).toHaveAttribute("rel", "noopener noreferrer")
-      }
-    }
-  )
-
-  it.each(["/login", "/register"])(
-    "tells users that Google and Apple sign-in accepts the policy on %s",
-    async (url) => {
-      renderApp(url)
-      expect(
-        await screen.findByText(/^Accedendo con Google o Apple accetti/)
-      ).toHaveTextContent(SOCIAL_NOTICE)
-    }
-  )
-
-  it("does not create the account until the policy is accepted", async () => {
-    const { user, currentUrl } = renderApp("/register")
-
-    await user.type(await screen.findByLabelText("Nome"), "Giulia")
-    await user.type(screen.getByLabelText("Cognome"), "Bianchi")
-    await user.type(screen.getByLabelText("Email"), "giulia@makers.test")
-    await user.type(screen.getByLabelText("Password"), "testpass1")
-    await user.click(screen.getByRole("button", { name: "Crea account" }))
-
-    expect(await screen.findByText(PRIVACY_REQUIRED)).toBeInTheDocument()
-    expect(privacyCheckbox()).toHaveAttribute("aria-invalid", "true")
-    expect(currentUrl()).toBe("/register")
-    expect(db.users.map((u) => u.email)).not.toContain("giulia@makers.test")
-
-    await user.click(privacyCheckbox())
-    expect(screen.queryByText(PRIVACY_REQUIRED)).not.toBeInTheDocument()
-  })
-
-  it("does not ask Google and Apple users to tick the checkbox", async () => {
-    const { user, currentUrl } = renderApp("/register")
 
     await user.click(
-      await screen.findByRole("button", { name: "Continua con Google" })
+      await screen.findByRole("button", { name: "Crea account" })
     )
 
-    await waitFor(() => expect(currentUrl()).toBe("/"))
-    expect(screen.queryByText(PRIVACY_REQUIRED)).not.toBeInTheDocument()
+    expect(
+      await screen.findByRole("heading", { name: "Informativa sulla privacy" })
+    ).toBeInTheDocument()
+    expect(currentUrl()).toBe(ORIGINAL_URL)
+
+    await user.click(consentCheckbox())
+    await user.click(screen.getByRole("button", { name: "Continua" }))
+
+    expect(await screen.findByText("Pagina non trovata")).toBeInTheDocument()
+    expect(currentUrl()).toBe(ORIGINAL_URL)
+  })
+})
+
+describe("privacy consent screen", () => {
+  it("blocks every page until the policy is accepted", async () => {
+    signInWithoutConsent()
+    renderApp("/")
+
+    expect(
+      await screen.findByRole("heading", { name: "Informativa sulla privacy" })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("heading", { name: "Ciao, Giulia!" })
+    ).not.toBeInTheDocument()
+    expectPrivacyLinks()
+  })
+
+  it("requires the checkbox", async () => {
+    signInWithoutConsent()
+    const { user } = renderApp("/")
+
+    await user.click(await screen.findByRole("button", { name: "Continua" }))
+
+    expect(await screen.findByText(CONSENT_REQUIRED)).toBeInTheDocument()
+    expect(consentCheckbox()).toHaveAttribute("aria-invalid", "true")
+    expect(
+      db.users.find((u) => u.id === "user-new")?.privacyPolicyAcceptedAt
+    ).toBeNull()
+
+    await user.click(consentCheckbox())
+    expect(screen.queryByText(CONSENT_REQUIRED)).not.toBeInTheDocument()
+  })
+
+  it("records the consent and opens the app", async () => {
+    signInWithoutConsent()
+    const { user } = renderApp("/")
+
+    await user.click(
+      await screen.findByRole("checkbox", {
+        name: "Ho letto e accetto l'informativa sulla privacy.",
+      })
+    )
+    await user.click(screen.getByRole("button", { name: "Continua" }))
+
+    expect(
+      await screen.findByRole("heading", { name: "Ciao, Giulia!" })
+    ).toBeInTheDocument()
+    expect(
+      db.users.find((u) => u.id === "user-new")?.privacyPolicyAcceptedAt
+    ).toEqual(expect.any(String))
+  })
+
+  it("lets the user sign out instead", async () => {
+    signInWithoutConsent()
+    const { user, currentUrl } = renderApp("/")
+
+    await user.click(await screen.findByRole("button", { name: "Esci" }))
+
+    await screen.findByRole("button", { name: "Accedi" })
+    expect(currentUrl()).toBe("/login")
+    expect(db.sessionUserId).toBeNull()
   })
 })
 

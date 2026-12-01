@@ -40,8 +40,9 @@ export function createEntraAuthClient(
       authority: config.authority,
       // ciamlogin.com isn't a host MSAL knows: trust the configured one.
       knownAuthorities: [new URL(config.authority).host],
-      // Must match the SPA redirect URI registered on makers-spa.
-      redirectUri: window.location.origin,
+      // Must match the SPA redirect URI registered on makers-spa
+      // (with the trailing slash, see infra/entra/locals.tf).
+      redirectUri: `${window.location.origin}/`,
     },
     cache: { cacheLocation: "sessionStorage" },
   })

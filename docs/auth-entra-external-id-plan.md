@@ -95,12 +95,12 @@ The consent can no longer be a checkbox in our form, because sign-up happens on 
 
 ## Phase 1 — Tenant configuration
 
-**Done on 2026-12-01 in the portal** (to be imported into Terraform later), tenant **Makers** (`makersflr.onmicrosoft.com`, tenant ID `8868fcec-9be3-41b1-91be-059141e2052d`, sign-in domain `makersflr.ciamlogin.com`):
+**Done on 2026-12-01 in the portal**, then imported into Terraform (sibling repository `infra`: `entra/` for the tenant objects, `azure/` for the Key Vault `kv-makers-flr` and the subscription resources), tenant **Makers** (`makersflr.onmicrosoft.com`, tenant ID `8868fcec-9be3-41b1-91be-059141e2052d`, sign-in domain `makersflr.ciamlogin.com`):
 
 | Item | Value |
 |---|---|
 | `makers-api` | client ID `0db002f5-9773-4622-8e96-106ccef327ec`, Application ID URI `api://0db002f5-9773-4622-8e96-106ccef327ec`, scope `access_as_user` (admins only consent, enabled); optional access token claims `given_name`, `family_name`, `email` (with Graph `email` + `profile` permissions), without them the API gets no name |
-| `makers-spa` | client ID `e20f46a3-7463-4a23-9860-dd359e2ff797`, single tenant, SPA redirect `http://localhost:5173`, delegated `makers-api/access_as_user` + `User.Read`, admin consent granted |
+| `makers-spa` | client ID `e20f46a3-7463-4a23-9860-dd359e2ff797`, single tenant, SPA redirect `http://localhost:5173/` (the azuread Terraform provider requires the trailing slash), delegated `makers-api/access_as_user` + `User.Read`, admin consent granted |
 | User flow `makers-signup-signin` | sign up and sign in, email with password, collects Given Name and Surname, identity providers email + Apple, linked to `makers-spa` |
 | Apple provider (Entra) | Services ID `org.fablabromagna.makers.signin`, Team ID `H77FF3G678`, Key ID `LQ47FDRZW8`; the `.p8` key is uploaded in Entra and kept by the association outside the repo. **Renew the Apple client secret before 2027-06-01** (every 6 months). |
 | Apple Developer (team FabLab Romagna APS) | App ID `org.fablabromagna.makers` (Sign in with Apple, primary; also the future iOS app), Services ID `org.fablabromagna.makers.signin` with domains `makersflr.ciamlogin.com`, `8868fcec-9be3-41b1-91be-059141e2052d.ciamlogin.com` and return URLs `https://makersflr.ciamlogin.com/<tenant-id>/federation/oauth2`, `https://<tenant-id>.ciamlogin.com/<tenant-id>/federation/oauth2`, `https://<tenant-id>.ciamlogin.com/makersflr/federation/oauth2` |

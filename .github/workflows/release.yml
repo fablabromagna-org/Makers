@@ -1,0 +1,71 @@
+name: Release
+
+# Every push to dev or master (a merged PR) runs the full CI, then
+# semantic-release reads the Conventional Commits since the last tag and,
+# if they warrant one, publishes a GitHub Release with the built site:
+#   master → vX.Y.Z           (stable, "Latest")
+#   dev    → vX.Y.Z-dev.N     (pre-release)
+# The Terraform pipeline in the infra repository deploys a release to the
+# CDN by downloading its makers-frontend-<tag>.zip asset.
+on:
+  push:
+    branches: [master, dev]
+
+# Releases on the same branch run one at a time, never cancelled halfway.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Publish release
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the tag and the release
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # semantic-release needs the full history and the tags.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Release exactly the build that passed CI.
+      - name: Download build output
+        uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+      - name: Package the site
+        run: |
+          mkdir -p release
+          (cd dist && zip -r -q ../release/makers-frontend.zip .)
+          (cd release && sha256sum makers-frontend.zip > makers-frontend.zip.sha256)
+
+      - name: Publish release
+        run: pnpm exec semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

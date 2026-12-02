@@ -1,12 +1,14 @@
 # Dependabot version updates. Security updates are enabled in the repo
 # settings and are opened as soon as an advisory is published.
 # Docs: https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+# Gitflow: updates target dev and reach master with the next release.
 version: 2
 
 updates:
   # npm ecosystem also covers pnpm (reads pnpm-lock.yaml).
   - package-ecosystem: npm
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
       day: monday
@@ -23,9 +25,18 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
     # Major versions arrive one per PR, as they usually need code changes.
+    ignore:
+      # semantic-release 26 needs Node >= 26.13 (CI runs Node 24), and
+      # preset 10 needs its newer changelog writer: bump them together
+      # with the Node version.
+      - dependency-name: semantic-release
+        update-types: ["version-update:semver-major"]
+      - dependency-name: conventional-changelog-conventionalcommits
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
       day: monday

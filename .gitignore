@@ -617,3 +617,6 @@ pnpm-debug.log*
 
 # Local env overrides (Vite)
 *.local
+
+# Release packaging (CI)
+release/

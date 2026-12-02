@@ -1,15 +1,19 @@
 name: CI
 
+# Gitflow: feature/* → dev, release/* and hotfix/* → master.
+# Pull requests are checked here; pushes to dev and master are checked
+# by the Release workflow, which calls this one and then publishes.
 on:
-  push:
-    branches: [master]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
-# Cancel superseded runs on the same branch / PR.
+# Cancel superseded runs on the same PR. When called by Release
+# (event "push"), github.workflow is "Release": separate group, and
+# runs are never cancelled.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

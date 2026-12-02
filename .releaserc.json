@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json.schemastore.org/semantic-release.json",
+  "branches": ["master", { "name": "dev", "prerelease": "dev" }],
+  "tagFormat": "v${version}",
+  "plugins": [
+    ["@semantic-release/commit-analyzer", { "preset": "conventionalcommits" }],
+    [
+      "@semantic-release/release-notes-generator",
+      { "preset": "conventionalcommits" }
+    ],
+    [
+      "@semantic-release/github",
+      {
+        "assets": [
+          {
+            "path": "release/makers-frontend.zip",
+            "name": "makers-frontend-${nextRelease.gitTag}.zip",
+            "label": "Static site (dist/), ready to upload to the CDN"
+          },
+          {
+            "path": "release/makers-frontend.zip.sha256",
+            "name": "makers-frontend-${nextRelease.gitTag}.zip.sha256",
+            "label": "SHA-256 checksum of the zip"
+          }
+        ],
+        "successComment": false,
+        "releasedLabels": false,
+        "failTitle": false
+      }
+    ]
+  ]
+}

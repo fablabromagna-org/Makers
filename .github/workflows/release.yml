@@ -54,7 +54,7 @@ jobs:
 
       # Release exactly the build that passed CI.
       - name: Download build output
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
